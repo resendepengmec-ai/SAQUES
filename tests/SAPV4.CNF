@@ -1,0 +1,40 @@
+[Calibracao]
+AngularU1=0,00301
+LinearU1=0,53245
+AngularI1=0,01846
+LinearI1=1,19509
+AngularVz1=5,59517E-4
+LinearVz1=13,07361
+AngularVa1=0,09895
+LinearVa1=0,00312
+AngularVaP1=0,01733832
+AngularQz1=3,33333e-6
+AngularTa1=0,0002
+AngularQm1=1,3889e-4
+AngularU2=0,00309
+LinearU2=-0,31561
+AngularI2=0,01818
+LinearI2=0,75588
+AngularVz2=5,5854E-4
+LinearVz2=13,06528
+AngularVa2=0,09874
+LinearVa2=0,09891
+AngularVaP2=,01733832
+AngularQz2=3,33333e-6
+AngularTa2=0,0002
+AngularQm2=1,3889e-4
+AngularUbat=0,05987
+LinearUbat=0,20004
+OffSet = 99944
+[Minimos]
+U1min = 2,0
+I1min = 5,0
+Vz1min = 0,5
+Va1min = 0,2
+U2min = 10,0
+I2min = 0,5
+Vz2min = 0,5
+Va2min = 0,2
+IarcoMin = 20,0
+[Config]
+TipoSensorVazao = 0

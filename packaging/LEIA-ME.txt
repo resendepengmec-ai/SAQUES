@@ -1,0 +1,50 @@
+SAP V5 — versão portátil de TESTE @VER@ (Windows 10/11, 64 bits)
+====================================================================
+
+Não precisa instalar nem ser administrador. Descompacte a pasta SAPV5 inteira
+em um local como C:\SAPV5 (evite a pasta Downloads e caminhos sincronizados
+pelo OneDrive).
+
+ANTES DE COMEÇAR
+1. Copie o arquivo SAPV4.CNF da pasta do programa antigo para a pasta
+   SAPV5\dados. Ele tem a calibração da SUA maleta. Sem ele, os valores
+   medidos ficam fora de escala.
+2. Conecte o SAP pela USB.
+
+TESTE 1 — Diagnóstico (1 minuto, sem soldar)
+   Dê dois cliques em "Diagnostico do dispositivo.cmd".
+   Ele procura o SAP, tenta cada modo de abertura por 3 s e grava em
+   SAPV5\dados:
+     - dispositivos.txt  (resumo)
+     - teste_*.sapraw    (fluxo bruto de cada modo)
+   O esperado é "≈ 5000 quadros/s" e bateria entre 11,8 e 13 V em pelo
+   menos uma linha "OK".
+
+TESTE 2 — Aquisição real
+   Dê dois cliques em "SAPV5.cmd".
+   a) Aba "Dispositivo / Diagnóstico": o SAP deve aparecer com ★.
+   b) Clique em "Iniciar" e solde um cordão de 20 a 30 s.
+   c) Durante a solda, ligue "Gravar fluxo bruto (.sapraw)" por uns 30 s.
+   d) Clique em "Finalizar" e confira os gráficos. Salve um .aqi.
+
+ME ENVIE
+   - SAPV5\dados\dispositivos.txt
+   - os arquivos .sapraw e o .aqi do teste 2
+   - SAPV5\dados\sapv5_erro.log, se existir
+   - uma foto ou captura de tela de qualquer coisa estranha
+
+SE NÃO ABRIR
+   Use "SAPV5 (modo console).cmd". Ele mostra as mensagens de erro numa
+   janela preta. Fotografe essa janela.
+
+AVISOS
+   - Esta é uma versão de teste. Mantenha o SAPV4 antigo para comparar.
+   - O Windows pode mostrar "O Windows protegeu o computador" porque o
+     pacote não tem assinatura digital. Clique em "Mais informações" e
+     depois em "Executar assim mesmo".
+   - No modo exclusivo, nenhum outro programa consegue usar o SAP ao mesmo
+     tempo. Isso é intencional.
+
+Conteúdo de terceiros: Python (PSF License), Qt/PySide6 (LGPLv3),
+PortAudio (MIT), numpy (BSD), pyqtgraph (MIT). Fontes "Digital Readout"
+(freeware, ShyFonts): veja app\assets\fonts\Readme.txt.

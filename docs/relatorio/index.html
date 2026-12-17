@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP V5 — relatório de engenharia reversa</title>
+<meta name="claude:search" content="Relatório técnico de engenharia reversa do software de aquisição de dados de soldagem SAP V4 e da nova aplicação para Windows 10 e 11. Explica a causa da incompatibilidade, o protocolo do hardware visto como placa de som USB, os formatos de arquivo .aqi e .aqm, e mostra capturas de tela da nova interface antes do instalador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1c1d20);--ink:light-dark(#121314,#ececee);--mut:light-dark(#55585e,#a1a4ab);--line:light-dark(#cfd1d5,#2c2e33);--acc:#ff4f00;--ok:light-dark(#0b7a26,#3cc463);--warn:light-dark(#9a6200,#e0a43a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font:14px Geist Mono,ui-monospace,monospace}
+html{scroll-padding-top:72px}
+main,header .in,nav .in{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;font-weight:600;margin:0 0 16px;letter-spacing:-.01em}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.15;font-weight:600;margin:56px 0 14px}
+h3{font-size:19px;margin:28px 0 8px}
+p,li{max-width:72ch}
+.lead{font-size:18px;color:var(--ink)}
+.meta{color:var(--mut);font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:6px}
+nav a:hover,nav a:focus-visible{background:var(--card);outline:2px solid var(--acc)}
+@media(max-width:900px){nav{position:static}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:32px;align-items:center;padding:32px 0}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero img,figure img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)}
+.scale{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:20px 0}
+@media(max-width:700px){.scale{grid-template-columns:minmax(0,1fr)}}
+.scale div{background:var(--card);padding:16px}
+.scale b{display:block;font-size:30px;font-weight:500;line-height:1.1}
+.scale span{color:var(--mut);font-size:14px}
+.pt{color:var(--acc)}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:16px 20px;margin:18px 0}
+.box.ok{border-left-color:var(--ok)}.box.warn{border-left-color:var(--warn)}
+.box p:first-child,.box h3:first-child{margin-top:0}.box p:last-child{margin-bottom:0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0;background:var(--card);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:light-dark(#dfe1e4,#23252a)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}.tag.no{color:var(--acc)}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}
+.gal{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.gal figure{flex:0 0 min(900px,88%);scroll-snap-align:start;margin:0}
+figcaption{color:var(--mut);font-size:14px;margin-top:8px}
+.galnav{display:flex;gap:8px;margin:10px 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc)}
+.words{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:16px 0}
+.words div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 6px;text-align:center;font-size:13px}
+.words b{display:block;font:500 15px Geist Mono,monospace}
+.words .st{border-color:var(--acc)}
+@media(max-width:700px){.words{grid-template-columns:repeat(4,minmax(0,1fr))}}
+footer{margin:64px 0 40px;color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="in">
+<p class="meta">SAP V4 (IMC Soldagem) → SAP V5 · relatório de engenharia reversa · 17/12/2026 · versão 5.0.0-rc1 (antes do instalador)</p>
+<h1>O hardware está bom; o software antigo não encontra o dispositivo nem garante um fluxo limpo no Windows 10/11</h1>
+<p class="lead">O SAP V4 se apresenta ao Windows como uma <b>placa de som USB</b> chamada “IMC ENG. SAPV4.”. Os dados de solda chegam codificados no áudio. O programa original procura o dispositivo com uma comparação rígida de nome e abre a entrada pelo caminho de áudio comum (waveIn). No Windows 10/11 esse caminho passa pelo nome “Microfone (…)”, pela privacidade do microfone e pelo processamento de áudio. Construí uma aplicação nova que decodifica o mesmo protocolo, lê e grava os mesmos arquivos, e abre o hardware em modo exclusivo.</p>
+</div></header>
+<nav><div class="in scroll">
+<a href="#resumo">Resumo</a><a href="#causa">Causa</a><a href="#protocolo">Protocolo</a><a href="#arquivos">Arquivos</a><a href="#telas">Telas</a><a href="#arquitetura">Arquitetura</a><a href="#validacao">Validação</a><a href="#riscos">Riscos</a><a href="#proximos">Próximos passos</a>
+</div></nav>
+<main>
+<section class="hero" id="resumo">
+<div>
+<h2 style="margin-top:0">O que você precisa decidir</h2>
+<ol class="steps">
+<li><b>Teste rápido sem código</b> (10 min, opcional): renomear a entrada de áudio do SAP no Windows para fazer o programa antigo funcionar. Isso confirma o diagnóstico. Os passos estão em <a href="#causa">Causa</a>.</li>
+<li><b>Teste da nova aplicação no seu notebook com o SAP ligado</b>: rodar a versão de teste, aba “Dispositivo / Diagnóstico”, gravar 30 s de fluxo bruto (.sapraw) durante uma solda e me enviar o arquivo.</li>
+<li><b>Aprovar o visual e as funções</b> abaixo. Só depois gero o instalador final (SAPV5-Setup.exe).</li>
+</ol>
+</div>
+<figure style="margin:0"><img src="img/01_instantaneos_ao_vivo.webp" alt="Tela da nova aplicação adquirindo dados de duplo arame: tensão e corrente das fontes 1 e 2 em gráficos empilhados, painel digital embaixo" width="1440" height="900"><figcaption>Nova aplicação em aquisição (simulador reproduzindo o ensaio de duplo arame).</figcaption></figure>
+</section>
+
+<div class="scale">
+<div><b>5000 <span class="pt">quadros/s</span></b><span>× 8 palavras de 16 bits por quadro: U, I, gás e arame das duas fontes + status</span></div>
+<div><b>31 <span class="pt">testes</span></b><span>automatizados passando, com os 11 ensaios originais (.aqi e .aqm)</span></div>
+<div><b>0 <span class="pt">drivers</span></b><span>a instalar: usa o driver de áudio USB nativo do Windows</span></div>
+</div>
+
+<div class="box warn"><p><b>Ainda não validado com o hardware.</b> O formato dos arquivos e a decodificação foram validados com os ensaios gravados. A leitura ao vivo do SAP no Windows 10/11 ainda não foi testada, porque o hardware não está aqui. A nova aplicação já mede e mostra a taxa real de quadros, o alinhamento e a bateria, para confirmar isso no primeiro uso.</p></div>
+
+<h2 id="causa">Por que o programa original falha no Windows 10/11</h2>
+<p>Desmontei o executável <code>SAPV4.41Ds.exe</code> (C++Builder 2009, 32 bits). Ele não usa driver próprio: importa apenas funções de áudio do Windows (<code>waveInOpen</code>, <code>waveInGetDevCapsA</code> e afins). As causas abaixo vêm do próprio código.</p>
+<table class="stack">
+<thead><tr><th>Causa</th><th>Evidência no código</th><th>Efeito no Windows 10/11</th><th>Certeza</th></tr></thead>
+<tbody>
+<tr><td><b>1. Busca do dispositivo pelo início do nome</b></td><td>Rotina <code>0x417D44</code>: percorre as entradas de áudio e compara os 15 primeiros caracteres do nome com <code>"IMC ENG. SAPV4."</code> (<code>strncmp</code>). Sem alternativa.</td><td>O Windows moderno nomeia a entrada como <i>“Microfone (IMC ENG. SAPV4.)”</i>. O nome não começa com o texto esperado, o programa não acha o SAP e abre em “somente leitura de arquivos”.</td><td><span class="tag ok">confirmada no código</span></td></tr>
+<tr><td><b>2. Abertura pelo caminho de áudio comum</b></td><td><code>waveInOpen</code>, PCM 16 bits, mono, 32 kHz, sem modo exclusivo.</td><td>Passa pela privacidade do microfone (apps da área de trabalho bloqueados → silêncio), pelo volume de gravação, pelo controle automático de ganho e pelos “aprimoramentos”. Qualquer alteração de amplitude corrompe um fluxo digital.</td><td><span class="tag warn">provável</span></td></tr>
+<tr><td><b>3. Taxa declarada × taxa real</b></td><td>O programa abre 32 000 palavras/s, mas conta 500 quadros por buffer e usa 5000 quadros/s, o que dá 40 000 palavras/s. O ripple da rede aparece em 360 Hz e 720 Hz (6× e 12× 60 Hz) nos dados gravados só com fs = 5000.</td><td>Se o Windows novo reamostra ou descarta o excesso de cada pacote USB, os quadros chegam quebrados.</td><td><span class="tag no">hipótese a medir</span></td></tr>
+<tr><td><b>4. Processamento pesado dentro do callback de áudio</b></td><td>No evento <code>WIM_DATA</code>, decodificação e rotinas de tela rodam dentro da própria função de retorno.</td><td>A Microsoft documenta que isso pode travar. Fica mais sensível com a pilha de áudio atual.</td><td><span class="tag warn">risco</span></td></tr>
+</tbody></table>
+<div class="box"><h3>Teste rápido do diagnóstico (programa antigo, sem código)</h3>
+<ol>
+<li>Conecte o SAP. Abra <code>mmsys.cpl</code> (Som) ▸ aba <b>Gravação</b>.</li>
+<li>Na entrada “IMC ENG. SAPV4.”: Propriedades ▸ Geral ▸ renomeie para <code>IMC ENG. SAPV4.</code> (assim o nome passa a começar pelo texto esperado).</li>
+<li>Aba <b>Níveis</b>: 100. Aba <b>Aprimoramentos</b> ou <b>Avançado</b>: desative todos os efeitos e marque “Permitir que aplicativos assumam controle exclusivo”.</li>
+<li>Configurações ▸ Privacidade ▸ Microfone ▸ ative “Permitir que aplicativos da área de trabalho acessem o microfone”.</li>
+<li>Abra o SAPV4.41Ds.exe. Se ele adquirir, as causas 1 e 2 estão confirmadas. Se adquirir com sinais estranhos (saltos, valores trocados), a causa 3 também é real, e só a nova aplicação resolve.</li>
+</ol></div>
+
+<h2 id="protocolo">O protocolo do hardware</h2>
+<p>Cada quadro tem 8 palavras de 16 bits (rotina <code>0x4156D8</code>). A conversão é linear: <code>valor = bruto × Angular + Linear</code>, com os coeficientes do <code>SAPV4.CNF</code> de cada equipamento. Valores abaixo dos mínimos do .CNF são zerados.</p>
+<div class="words">
+<div><b>w0</b>U1</div><div><b>w1</b>I1</div><div><b>w2</b>Gás 1</div><div><b>w3</b>Arame 1 | 2</div><div><b>w4</b>U2</div><div><b>w5</b>I2</div><div><b>w6</b>Gás 2</div><div class="st"><b>w7</b>Status</div>
+</div>
+<table class="stack"><thead><tr><th>Palavra</th><th>Conteúdo</th><th>Conversão</th></tr></thead><tbody>
+<tr><td>w0, w4</td><td>Tensão (V) fontes 1 e 2</td><td>int16 × 0,00301 → ±98 V</td></tr>
+<tr><td>w1, w5</td><td>Corrente (A)</td><td>int16 × 0,0185 → ±605 A</td></tr>
+<tr><td>w2, w6</td><td>Vazão de gás (l/min)</td><td>linear ou polinômio de 4ª ordem (TipoSensorVazao)</td></tr>
+<tr><td>w3</td><td>Velocidade de arame (m/min)</td><td>byte baixo = fonte 1, byte alto = fonte 2; × 0,099</td></tr>
+<tr><td>w7</td><td>Status</td><td>bits 6–13: bateria (8 bits); bits 14 e 15: trens de pulsos; bits 0–5: não usados</td></tr>
+</tbody></table>
+<p>Como o áudio não marca o início do quadro, a nova aplicação descobre o alinhamento pela palavra de status: bits baixos zerados, bateria estável e plausível (9–15 V). Ela verifica isso a cada bloco de 100 ms e se realinha sozinha se o Windows perder dados.</p>
+
+<h2 id="arquivos">Formatos de arquivo — compatíveis nos dois sentidos</h2>
+<table class="stack"><thead><tr><th>Arquivo</th><th>Estrutura</th><th>Situação</th></tr></thead><tbody>
+<tr><td><b>.aqi</b> (instantâneos)</td><td>+0 indicador · +4 N · +8 bloco “Informações” (2428 bytes) · +2436 oito blocos float32 de N valores: U1, I1, Gás1, Arame1, U2, I2, Gás2, Arame2 · 5000 Hz</td><td><span class="tag ok">10 ensaios lidos; regravação idêntica byte a byte</span></td></tr>
+<tr><td><b>.aqm</b> (médias)</td><td>+8 N · +12 amostras/s (1 ou 10) · +22 “Informações” · +2450 vetores float32: U, I, P, arame, tempo soldando, gás, vel. arame, arame acumulado por fonte, mais eficazes</td><td><span class="tag ok">cc1.aqm lido</span> <span class="tag warn">formato antigo de 19 vetores: leitura por hipótese</span></td></tr>
+<tr><td><b>Informações</b></td><td>Observações (2 × 410 bytes) e tabela Fonte 1/Fonte 2 (20 linhas × 40 bytes): processo, arame, diâmetro, densidade, preços, gás, vazão</td><td><span class="tag ok">lida e gravada</span></td></tr>
+<tr><td><b>Exportar TXT</b></td><td>Colunas do manual, item 6.8, com notação 0,0000E+00</td><td><span class="tag ok">testado</span></td></tr>
+</tbody></table>
+<p class="meta">Um ponto corrigido durante a análise: a ordem gravada no .aqi é gás antes de arame, invertida em relação ao TXT exportado. Os dados confirmam: em t4.aqi a velocidade de arame zera quando o arco apaga, e o gás fica em 12,7 l/min, perto da referência “12” gravada no próprio arquivo.</p>
+
+<h2 id="telas">Telas da nova aplicação</h2>
+<p>Mesma organização em abas do SAP V4, para não exigir novo treinamento. Cada grandeza tem seu próprio eixo, com o tempo compartilhado entre os gráficos. A cor identifica a fonte: azul é a Fonte 1, laranja a Fonte 2. Os dados nas telas são os ensaios originais.</p>
+<div class="galnav"><button type="button" id="prev" aria-label="Tela anterior">◀ Anterior</button><button type="button" id="next" aria-label="Próxima tela">Próxima ▶</button></div>
+<div class="gal" id="gal"></div>
+
+<h2 id="arquitetura">Arquitetura e escolhas</h2>
+<table class="stack"><thead><tr><th>Decisão</th><th>Por quê</th><th>Custo / risco</th></tr></thead><tbody>
+<tr><td>Python 3 + Qt (PySide6) + pyqtgraph + numpy</td><td>Gráficos de 5 kHz fluidos; decodificação vetorizada (0,04 ms por bloco de 100 ms, medido); testável sem Windows</td><td>Instalador estimado em 100–150 MB; memória estimada em 250–300 MB (a confirmar no build)</td></tr>
+<tr><td>PortAudio (sounddevice): WASAPI exclusivo → WDM-KS → WASAPI compartilhado → MME</td><td>Os modos exclusivo e de kernel entregam os bytes sem volume, ganho automático, reamostragem ou privacidade no caminho</td><td>Exclusivo bloqueia o dispositivo para outros programas (desejável aqui)</td></tr>
+<tr><td>Busca por trecho do nome (“IMC ENG”, “SAPV4”) + escolha manual</td><td>Corrige a causa 1 e funciona em qualquer idioma do Windows</td><td>—</td></tr>
+<tr><td>Thread de aquisição separada da tela; buffer circular de 600 s</td><td>Corrige a causa 4; mantém o limite de 10 min do original (~96 MB)</td><td>—</td></tr>
+<tr><td>Fontes digitais carregadas pelo app</td><td>Não precisa instalar fontes no Windows (passo manual do manual antigo)</td><td>Fonte freeware: o Readme vai junto, como a licença exige</td></tr>
+<tr><td>Dados do usuário em Documentos\SAPV5</td><td>Funciona sem administrador; o SAPV4.CNF de calibração fica junto dos ensaios</td><td>O .CNF de cada maleta precisa ser copiado</td></tr>
+</tbody></table>
+
+<h2 id="validacao">O que está validado e o que não está</h2>
+<table class="stack"><thead><tr><th>Item</th><th>Como</th><th>Resultado</th></tr></thead><tbody>
+<tr><td>Leitura e escrita .aqi</td><td>10 ensaios; regravação comparada byte a byte</td><td><span class="tag ok">ok</span></td></tr>
+<tr><td>Ordem dos canais</td><td>Arame zera sem arco; gás estável com pré e pós-vazão</td><td><span class="tag ok">ok</span></td></tr>
+<tr><td>Taxa de 5000 Hz</td><td>Ripple de 360 e 720 Hz no canal I1 de CCC_raiz</td><td><span class="tag ok">ok</span></td></tr>
+<tr><td>Decodificação e calibração</td><td>Codifica, decodifica e compara, com o SAPV4.CNF real</td><td><span class="tag ok">ok</span></td></tr>
+<tr><td>Alinhamento de quadro</td><td>8 deslocamentos, com canais ativos e ociosos</td><td><span class="tag ok">ok (sintético)</span></td></tr>
+<tr><td>Perda de dados no meio do fluxo</td><td>Descarta 3 palavras e verifica o realinhamento</td><td><span class="tag ok">ok</span></td></tr>
+<tr><td>Trigger</td><td>Corrente &gt; 100 A em t = 1,5 s</td><td><span class="tag ok">disparo exato</span></td></tr>
+<tr><td>Histogramas</td><td>Pulsado ER70: 392 picos em 6 s = 65,3 Hz, igual ao espectro</td><td><span class="tag ok">ok</span></td></tr>
+<tr><td>Hardware real no Windows 10/11</td><td>Precisa do SAP conectado</td><td><span class="tag no">pendente</span></td></tr>
+<tr><td>Bits 14/15 (pulsos) e uso do “OffSet” do .CNF</td><td>O significado exato não ficou claro no código</td><td><span class="tag warn">não usados na v5</span></td></tr>
+</tbody></table>
+<p class="meta">Diferença de método: no pulsado, contar períodos pela tensão gera cerca de 7 % de eventos espúrios por ruído na base. O original usa uma janela de 1 ms acima e abaixo do limiar. Vou replicar essa regra antes do instalador, para que os histogramas fiquem comparáveis aos da v4.</p>
+
+<h2 id="riscos">Riscos e pontos de atenção</h2>
+<ul>
+<li><b>Hipótese da taxa (causa 3).</b> Se o Windows 10/11 descartar o excesso de cada pacote USB mesmo em modo exclusivo, a solução de software não basta. Nesse caso a saída é WDM-KS (já incluído) ou uma atualização de firmware pela IMC. O .sapraw que você gravar responde isso.</li>
+<li><b>Calibração por equipamento.</b> Cada maleta tem seu SAPV4.CNF. Sem ele, a v5 usa os valores padrão do executável e avisa no registro.</li>
+<li><b>SmartScreen.</b> Um instalador sem assinatura digital mostra o aviso “Windows protegeu o computador”. Para distribuir a clientes, recomendo um certificado de assinatura de código.</li>
+<li><b>Aspecto legal.</b> A engenharia reversa foi feita só para interoperar com o hardware que você possui. A Lei 9.609/98, art. 6º, ampara a integração tecnicamente indispensável para uso próprio. Não redistribua o executável, o manual nem o .CNF da IMC junto com a v5. Para distribuir a terceiros, vale consultar o jurídico e, se possível, a própria IMC.</li>
+</ul>
+
+<h2 id="proximos">Próximos passos</h2>
+<ol class="steps">
+<li>Você aprova o visual e as funções (ou pede ajustes).</li>
+<li>Gero a versão de teste portátil (.zip, sem instalação) com PyInstaller.</li>
+<li>Você roda com o SAP: aba Diagnóstico com taxa ≈ 5000 quadros/s e bateria plausível; grava 30 s de .sapraw durante uma solda.</li>
+<li>Ajusto o que o fluxo real mostrar e a regra de 1 ms dos histogramas.</li>
+<li>Gero o instalador final com Inno Setup (Windows 10/11 x64, sem administrador, associa .aqi).</li>
+</ol>
+<footer>Código-fonte, testes e scripts de empacotamento em <code>sapv5/</code>. Endereços citados referem-se ao SAPV4.41Ds.exe (ImageBase 0x400000).</footer>
+</main>
+<script>
+{
+const shots=[
+["01_instantaneos_ao_vivo","Aquisição ao vivo (simulador, duplo arame): base de tempo de 0,1 s, painel digital e status de conexão."],
+["02_instantaneos_pulsado","Análise de arquivo: MIG pulsado ER70, 65 Hz. Arame e gás não foram medidos neste ensaio."],
+["02b_instantaneos_t4_arame_gas","Ensaio t4: velocidade de arame modulando de 2,8 a 5,2 m/min; gás estável em 12,7 l/min."],
+["03_medias","Médias de 1 s (ensaio pulsado)."],
+["03b_medias_aqm_cc1","Arquivo de médias .aqm original (cc1): cinco cordões, com pré e pós-vazão de gás."],
+["04_tabela","Tabela “Ambos”: pontos e totais por cordão, com vírgula decimal."],
+["05_histograma","Histograma de picos de corrente (pulsado) e estatísticas de todos os histogramas."],
+["05b_histograma_curto","Período de transferência em curto-circuito: 392 eventos, média 17,9 ms; diâmetro de gota estimado."],
+["06_UxI_curto","Gráfico U×I do curto-circuito: o ciclo de arco e curto fica visível."],
+["07_diagnostico","Diagnóstico: dispositivos detectados (★ = SAP), taxa medida, alinhamento, bateria e gravação do fluxo bruto."],
+["08_informacoes","Informações lidas do cabeçalho do arquivo original, editáveis e gravadas no .aqi/.aqm."]];
+const gal=document.getElementById('gal');
+gal.innerHTML=shots.map(([f,c])=>`<figure><img loading="lazy" src="img/${f}.webp" alt="${c.replace(/"/g,'&quot;')}" width="1440" height="900"><figcaption>${c}</figcaption></figure>`).join('');
+const go=d=>{const w=gal.firstElementChild.getBoundingClientRect().width+16;gal.scrollBy({left:d*w,behavior:'smooth'})};
+document.getElementById('prev').addEventListener('click',()=>go(-1));
+document.getElementById('next').addEventListener('click',()=>go(1));
+gal.tabIndex=0;
+gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Saídas de build e empacotamento
+build/
+dist/
+*.zip
+*.spec.bak
+Output/
+
+# Dados locais de aquisição e logs
+dados/
+*.sapraw
+sapv5_erro.log
+dispositivos.txt
+
+# Segredos
+.env
+*.env
