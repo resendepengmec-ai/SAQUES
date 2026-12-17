@@ -35,12 +35,8 @@ indicada com `SAQUES_ENSAIOS=/caminho`.
 O GitHub Actions (`.github/workflows/release.yml`) roda os testes, gera o executável no Windows
 (PyInstaller), testa o executável empacotado (`SAQUES.exe --autoteste exemplos\CCI309.aqi`),
 compila o instalador (Inno Setup 6) e monta o zip portátil. Em cada push os arquivos ficam como
-artefato do run; numa tag `v<versão>` eles são publicados como Release.
-
-Para publicar uma versão (sempre junto com o módulo web, ver `CLAUDE.md`):
-```bash
-git tag v1.0.0-rc1 && git push origin v1.0.0-rc1
-```
+artefato do run; quando `saques/__init__.py` traz uma versão ainda sem Release, a própria
+Action cria a tag `v<versão>` e publica a Release (sempre junto com o módulo web, ver `CLAUDE.md`).
 Localmente, no Windows: `pyinstaller packaging/saques.spec --noconfirm` e
 `iscc /DAppVer=1.0.0-rc1 /DAppNum=1.0.0 packaging\saques.iss`.
 

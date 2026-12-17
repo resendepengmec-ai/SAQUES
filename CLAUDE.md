@@ -10,8 +10,8 @@ em `resendepengmec-ai/labforce-nupef`, pasta `saques/`. As duas versões são um
 2. Versão única nos dois lados: `saques/__init__.py` (`__version__`) e
    `labforce-nupef/saques/js/analise.js` (`VERSAO`). O módulo web baixa o instalador de
    `releases/download/v<VERSAO>/SAQUES-Setup-win64.exe`, então a tag tem de existir.
-3. Ordem de publicação: testes aqui (`python -m pytest -q tests`) → push → tag `v<versão>`
-   → conferir a Release gerada pelo Actions → só então o push do LabForce com a nova `VERSAO`
+3. Ordem de publicação: testes aqui (`python -m pytest -q tests`) → subir `__version__` → push
+   na main (o Actions gera o .exe, testa, cria a tag `v<versão>` e a Release) → conferir a Release → só então o push do LabForce com a nova `VERSAO`
    (`npm test` lá).
 4. Versão com hífen (`1.0.0-rc1`) sai como pré-release. Enquanto o hardware não for validado
    com esta aplicação, mantenha o sufixo `-rcN`.
@@ -20,4 +20,4 @@ em `resendepengmec-ai/labforce-nupef`, pasta `saques/`. As duas versões são um
 Nomes "SAP V4", "SAPV4.CNF" e o nome do dispositivo USB "IMC ENG. SAPV4." vêm do equipamento.
 
 ## Commits
-Conventional Commits em português; push na main publica artefatos de teste, tag publica Release.
+Conventional Commits em português; push na main com versão nova publica a Release; sem versão nova, só gera artefatos de teste.

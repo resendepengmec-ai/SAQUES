@@ -1,6 +1,7 @@
 # Gera o instalador e a versão portátil do SAQUES para Windows 10/11 x64.
 # - push/PR na main: testes + build + autoteste do exe (artefatos ficam no run, sem publicar).
-# - tag v* (ex.: v1.0.0-rc1): idem e publica a Release com nomes estáveis de arquivo.
+# - push na main com __version__ ainda sem Release (ou tag v*): idem e publica a Release
+#   v<versão>, com nomes estáveis de arquivo; a tag é criada pela própria Action.
 #   O módulo web do LabForce aponta para releases/download/v<VERSAO>/..., então a tag
 #   precisa ser igual à versão do módulo web (ver CLAUDE.md).
 name: build-windows
@@ -40,6 +41,8 @@ jobs:
   windows:
     needs: testes
     runs-on: windows-latest
+    outputs:
+      versao: ${{ steps.ver.outputs.v }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -86,7 +89,9 @@ jobs:
 
   release:
     needs: windows
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publica quando a versão do código ainda não tem Release: push na main com __version__ nova
+    # (a Action cria a tag v<versão> no commit) ou push manual de uma tag v*.
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -98,8 +103,11 @@ jobs:
       - name: Publicar Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: v${{ needs.windows.outputs.versao }}
         run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG já existe: nada a publicar (suba a versão em saques/__init__.py)."; exit 0
+          fi
           PRE=""; case "$TAG" in *-*) PRE="--prerelease";; esac
           cat > notas.md <<EOF
           SAQUES — Sistema de Aquisição de Energia de Soldagem, versão ${TAG#v}, para Windows 10/11 64 bits.
@@ -111,4 +119,4 @@ jobs:
           O executável não tem assinatura digital: o Windows SmartScreen pode avisar "O Windows protegeu o computador". Confira a soma SHA-256 e use "Mais informações ▸ Executar assim mesmo".
           Versão web (exemplos e aquisição USB no Chrome/Edge): https://resendepengmec-ai.github.io/labforce-nupef/saques/
           EOF
-          gh release create "$TAG" saida/* --repo "$GITHUB_REPOSITORY" --title "SAQUES ${TAG#v}" --notes-file notas.md $PRE
+          gh release create "$TAG" saida/* --repo "$GITHUB_REPOSITORY" --title "SAQUES ${TAG#v}" --notes-file notas.md --target "$GITHUB_SHA" $PRE
