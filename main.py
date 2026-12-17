@@ -68,7 +68,11 @@ def resumo_ensaio(arq: Path, np, read_aqi, read_aqm, transfer_histograms, window
         h = transfer_histograms(u, i)
         st = window_stats(sig, f, 1.0)
         hs = " ".join(f"{k} {h[k].total}/{g(h[k].mean)}" for k in ("T", "Ta", "Tc", "Ip", "Up"))
-        partes.append(f"fonte {f}: {hs}; {len(st['Im'])} médias, {len(beads(st))} cordões")
+        from saques.transferencia import classificar_ensaio, faixa_arco
+        a, b = faixa_arco(i)
+        tr = classificar_ensaio(u[a:b], i[a:b])
+        partes.append(f"fonte {f}: {hs}; {len(st['Im'])} médias, {len(beads(st))} cordões; "
+                      f"transferência {tr['predominante']} ({len(tr['janelas'])} janelas)")
         if not h["Ip"].total:
             raise ValueError(f"fonte {f} sem picos de corrente")
     return "(" + " | ".join(partes) + ")"

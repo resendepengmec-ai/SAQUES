@@ -46,4 +46,53 @@ Localmente, no Windows: `pyinstaller packaging/saques.spec --noconfirm` e
 - `saques/acquire.py`: thread de aquisição, buffer de 600 s, médias, trigger e realinhamento
 - `saques/files.py`: `.aqi`, `.aqm`, bloco "Informações", exportação TXT/CSV
 - `saques/analysis.py`: médias/eficazes, cordões, histogramas
-- `saques/ui/main_window.py`: interface
+- `saques/transferencia.py`: caracterização automática do modo de transferência
+- `saques/ui/main_window.py`: interface; `saques/ui/aba_transferencia.py`: aba Transferência
+
+## Caracterização automática da transferência metálica
+Aba **Transferência**. Classificador determinístico e explicável (sem aprendizado de máquina), por janela
+de 1 s e por fonte. Cada janela recebe um modo, a frase com os números que decidiram e as medidas;
+o ensaio recebe o modo predominante (mais de 70 % das janelas com arco) ou "sem predominância".
+Ao vivo, o último 1 s é classificado uma vez por segundo e o rótulo só troca após 3 janelas iguais.
+
+**Medidas por janela:** Fcc (% do tempo em curto; curto = |U| < 10 V por 2 amostras ou mais),
+curtos por segundo, desvio padrão relativo da corrente (DP), fração de amostras com I < −20 A e
+I > +20 A, P95/P10 de |I|, pulsos por segundo (subidas de |I| com histerese), variação local do período
+dos pulsos, fração dos pulsos ligados a curto (3 ms antes a 1 ms depois) e IVcc = CV(Tc) + CV(Ta).
+
+**Regra (a primeira que valer decide; medida indefinida não satisfaz nenhuma):**
+1. média de |U| < 5 V ou média de |I| < 20 A → sem arco;
+2. as duas polaridades em mais de 5 % das amostras → corrente alternada;
+3. P95/P10 ≥ 2, ≥ 20 pulsos/s, menos de 50 % dos pulsos ligados a curto e variação local do período < 10 % → pulsado;
+4. Fcc > 3 % e pelo menos 50 % dos pulsos ligados a curto → curto-circuito;
+5. ≥ 1 curto/s → misto;
+6. P95/P10 ≥ 2 → indeterminado;
+7. sem limiar X → sem curto-circuito ("globular ou goticular: exige calibração");
+8. com X: DP > X → globular; senão → goticular.
+
+Fcc de 3 % e a lógica do limiar X vêm de Resende (2007). X depende de arame, gás e fonte e **não tem
+valor padrão**: o usuário informa. Os demais limiares são escolha de protótipo, ajustados nos mesmos
+11 ensaios de exemplo, o que não prova generalização (todos em `Parametros`, com a origem comentada).
+
+**Limites:**
+- em pulsado e corrente alternada o rótulo descreve a forma de onda imposta pela fonte, não "uma gota por pulso";
+- o sinal elétrico não mede diâmetro de gota nem distingue submodos: a confirmação exige filmagem de alta velocidade;
+- só vale para MIG/MAG: marque "outro processo (não classificar)" para plasma, TIG etc.;
+- **globular, goticular e misto não têm ensaio real** entre os exemplos: foram testados só com sinais sintéticos e
+  não estão validados;
+- os histogramas do SAP V4 não mudam; Vm/Dm só aparecem em curto-circuito, e em pulsado, CA e sem curto a aba
+  Histogramas avisa que T, Tc e Ta não representam transferências;
+- o resultado não é gravado no `.aqi` (formato compatível com o SAP V4).
+
+Modo predominante nos exemplos (trecho com arco, sem 0,5 s em cada ponta): curto-circuito em CCC_raiz (fonte 2),
+CCI309, SST e cc1; pulsado em PulsadoER70, t4, Duplo_Arame (fonte 2 com 1 janela "misto" em 7) e plasma_mig3ok
+(fonte 1); corrente alternada em MIG_AC_AL e MIG_AC_INCONEL. O rótulo do t4 vem da inspeção da forma de onda.
+
+### Referências do critério
+- RESENDE, A. *Mapeamento paramétrico da soldagem GMAW com arames de aço inoxidável ferrítico e austenítico*.
+  2007. Dissertação (Mestrado) – Universidade Federal de Minas Gerais, Belo Horizonte, 2007.
+- REZENDE, G. M. C. *et al*. Avaliação de uma metodologia para seleção de parâmetros em soldagem MIG/MAG por
+  curto-circuito. *In*: CONGRESSO NACIONAL DE ENGENHARIA MECÂNICA, 6., 2010, Campina Grande. *Anais* [...]. 2010.
+- IMC SOLDAGEM. *SAP – V4 + V4Ti + V4CTi*: manual do sistema. 4. ed. [*S. l.*]: IMC Soldagem, 2014. Item 2.2.
+
+As duas primeiras referências vêm da especificação da tarefa; o link e o DOI não foram conferidos.
