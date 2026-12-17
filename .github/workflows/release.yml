@@ -30,7 +30,7 @@ jobs:
       - name: Testes
         env:
           QT_QPA_PLATFORM: offscreen
-        run: pytest -q tests
+        run: python -m pytest -q tests
       - name: Versão do código = tag
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
