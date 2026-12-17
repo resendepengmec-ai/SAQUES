@@ -229,3 +229,23 @@ def faixa_arco(i, params: Parametros = Parametros(), margem_s: float = 0.5) -> t
     m = int(round(margem_s * params.fs))
     b0, b1 = int(a[0]) + m, int(a[-1]) + 1 - m
     return (b0, b1) if b1 > b0 else (0, 0)
+
+
+COLUNAS_CSV = [("fcc", "Fcc (%)"), ("f_curto", "Curtos por s"), ("dp_i", "DP da corrente (%)"),
+               ("frac_neg", "Fracao I < -20 A"), ("frac_pos", "Fracao I > +20 A"), ("razao_i", "P95/P10 de |I|"),
+               ("f_pulso", "Pulsos por s"), ("reg_pulso", "Variacao local do periodo (%)"),
+               ("assoc", "Pulsos ligados a curto"), ("ivcc", "IVcc"), ("u_med", "Media de |U| (V)"),
+               ("i_med", "Media de |I| (A)")]
+
+
+def csv_janelas(janelas: list[Resultado], fonte: int | None = None) -> str:
+    """CSV de uma linha por janela: separador ';', vírgula decimal, motivo entre aspas."""
+    num = lambda x: "" if not math.isfinite(x) else f"{x:.6g}".replace(".", ",")
+    cab = (["Fonte"] if fonte else []) + ["Inicio (s)", "Fim (s)", "Modo"] + [c for _, c in COLUNAS_CSV] + ["Motivo"]
+    linhas = [";".join(cab)]
+    for r in janelas:
+        cel = ([str(fonte)] if fonte else []) + [num(r.t0), num(r.t1), r.modo]
+        cel += [num(r.medidas.get(k, math.nan)) for k, _ in COLUNAS_CSV]
+        cel.append('"' + r.motivo.replace('"', "'") + '"')
+        linhas.append(";".join(cel))
+    return "\r\n".join(linhas) + "\r\n"

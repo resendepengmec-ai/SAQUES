@@ -16,6 +16,8 @@ from ..device import SimSource, list_input_devices, open_best, AudioSource
 from ..files import (INFO_ROWS, export_csv, export_inst_txt, header_info, make_header, read_aqi,
                      read_aqm, write_aqi, write_aqm)
 from ..protocol import CHANNELS
+from ..transferencia import NOMES as MODO_NOME, Parametros as ParTransf, classificar_ensaio
+from .aba_transferencia import NAO_CLASSIFICAR, AbaTransferencia
 
 # Paleta (dataviz, modo escuro validado): cor = identidade da FONTE, nunca da grandeza.
 SURFACE = "#191919"
@@ -194,6 +196,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tabs.addTab(self._tab_ui(), "Gráfico U×I")
         self.tabs.addTab(self._tab_info(), "Informações")
         self.tabs.addTab(self._tab_diag(), "Dispositivo / Diagnóstico")
+        self.aba_tr = AbaTransferencia(self.acq, self.base_dir)   # no fim: os índices fixos acima não mudam
+        self.tabs.addTab(self.aba_tr, "Transferência")
         v.addWidget(self.tabs, 1)
         self.panel = DigitalPanel(self.font_family)
         v.addWidget(self.panel)
@@ -201,6 +205,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.status = self.statusBar()
         self.conn = QtWidgets.QLabel("● Desconectado")
         self.conn.setStyleSheet("color:#eb6263;font-weight:bold;padding:0 8px;")
+        self.tr_status = QtWidgets.QLabel("")
+        self.tr_status.setStyleSheet(f"color:{TEXT};padding:0 8px;")
+        self.status.addPermanentWidget(self.tr_status)
         self.status.addPermanentWidget(self.conn)
 
     def _toolbar(self):
@@ -508,6 +515,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def start_acq(self):
         self.validate_info()
+        self.aba_tr.zerar_vivo()
+        self.tr_status.setText("")
         self.acq.single_shot = self.mode.currentIndex() == 1
         self.acq.trigger.enabled = self.mode.currentIndex() == 2
         if self.src_sel.currentIndex() == 1:
@@ -627,6 +636,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.load_inst()
         self.h_t0.setValue(0)
         self.h_t1.setValue(min(n / FS, 5))
+        self.aba_tr.t0.setValue(0)
+        self.aba_tr.t1.setValue(n / FS)
 
     def save_file(self):
         a, b = self.acq.available()
@@ -744,10 +755,26 @@ class MainWindow(QtWidgets.QMainWindow):
         gnl = h["_geral"]
         txt = (f"Um {gnl['Um']:.2f} V · Ue {gnl['Ue']:.2f} V · Im {gnl['Im']:.1f} A · Ie {gnl['Ie']:.1f} A · "
                f"P {gnl['P'] / 1000:.2f} kW<br>Limiares: U {gnl['u_thr']:.1f} V · I {gnl['i_thr']:.0f} A")
-        if "Vm" in gnl:
-            txt += f"<br>Gota: Vm {gnl['Vm']:.2f} mm³ · Dm {gnl['Dm']:.2f} mm"
+        modo = self._modo_janela(s, w)
+        if modo == "curto_circuito":
+            if "Vm" in gnl:
+                txt += f"<br>Gota: Vm {gnl['Vm']:.2f} mm³ · Dm {gnl['Dm']:.2f} mm"
+        else:
+            txt += "<br>Gota (Vm, Dm): não aplicável — só vale em curto-circuito"
+        if modo is not None:
+            txt += f"<br>Modo predominante (aba Transferência): {MODO_NOME.get(modo, 'sem predominância')}"
+        if modo in ("pulsado", "ca", "sem_curto"):
+            txt += ("<br><b>Atenção:</b> neste modo T, Tc e Ta não representam transferências de metal "
+                    "(o limiar de tensão cruza a forma de onda da fonte)")
         self.hist_gen.setText(txt.replace(".", ","))
         self._draw_hist()
+
+    def _modo_janela(self, s, w):
+        """Modo predominante do intervalo dos histogramas; None se a fonte não é MIG/MAG."""
+        if self.aba_tr.processo[s] == NAO_CLASSIFICAR:
+            return None
+        r = classificar_ensaio(w[f"U{s}"], w[f"I{s}"], self.aba_tr.parametros() or ParTransf())
+        return r["predominante"] if r["janelas"] else "indeterminado"
 
     def _ref_va(self, s):
         try:
@@ -790,6 +817,9 @@ class MainWindow(QtWidgets.QMainWindow):
             if self.tabs.currentIndex() == 0:
                 self.inst.set_data(w["t"], w)
             self._ticks = getattr(self, "_ticks", 0) + 1
+            if self._ticks % 10 == 0:                     # transferência ao vivo: último 1 s, 1×/s
+                vivo = self.aba_tr.atualizar_vivo()
+                self.tr_status.setText(f"Transferência: {vivo}" if vivo else "")
             if self.tabs.currentIndex() == 1 and self._ticks % 10 == 0:   # médias: 1 Hz basta
                 t, d = self._means_data()
                 if t is not None:

@@ -222,3 +222,47 @@ def test_desempenho_600_s():
     assert len(r["janelas"]) == 600
     print(f"\n600 s classificados em {dt:.2f} s ({1000 * dt / 600:.2f} ms por janela)")
     assert dt < 10
+
+
+def test_csv_janelas():
+    from saques.transferencia import csv_janelas
+    r = classificar_ensaio(*sintetico("curto", 2.0), P)
+    txt = csv_janelas(r["janelas"], 1)
+    linhas = txt.strip().split("\r\n")
+    assert len(linhas) == 3 and linhas[0].startswith("Fonte;Inicio (s);Fim (s);Modo;Fcc (%)")
+    cel = linhas[1].split(";")
+    assert cel[:4] == ["1", "0", "1", "curto_circuito"] and cel[4] == "20"
+    assert linhas[1].endswith('"') and "." not in ";".join(cel[:-1])
+
+
+@needs_samples
+def test_aba_transferencia(monkeypatch):
+    """A aba classifica o trecho com arco, respeita "outro processo" e o rótulo ao vivo exige 3 janelas iguais."""
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PySide6 import QtWidgets
+    from saques.acquire import Acquirer
+    from saques.calibration import Calibration
+    from saques.files import read_aqi
+    from saques.ui.aba_transferencia import AbaTransferencia, NAO_CLASSIFICAR
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    acq = Acquirer(Calibration())
+    acq.load_signals(read_aqi(SAMPLES / "MIG_AC_AL.aqi")[0])
+    aba = AbaTransferencia(acq, HERE)
+    aba.sugerir()
+    aba.classificar()
+    assert aba.rotulo.text().startswith("Fonte 1: Corrente alternada") and aba.tab.rowCount() == 20
+    aba.x.setText("0")
+    aba.classificar()
+    assert "Limiar X inválido" in aba.motivo.text()
+    aba.x.setText("")
+    aba.proc.setCurrentText(NAO_CLASSIFICAR)
+    aba.classificar()
+    assert "não classificada" in aba.rotulo.text() and aba.processo[1] == NAO_CLASSIFICAR
+    aba.proc.setCurrentText("MIG/MAG")
+    aba.zerar_vivo()
+    aba.atualizar_vivo()
+    aba.atualizar_vivo()
+    assert aba.rotulo_vivo[1] is None              # 2 janelas iguais ainda não trocam o rótulo
+    aba.atualizar_vivo()
+    assert aba.rotulo_vivo[1] in ("ca", "sem_arco")
+    app.processEvents()
