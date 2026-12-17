@@ -4,6 +4,10 @@ Aquisição e análise de tensão, corrente, velocidade de arame e vazão de gá
 (Windows 10/11). Sucessor do SAP V4.
 
 Aplicação nova, compatível com o hardware e com os arquivos do SAP V4 (IMC Soldagem).
+
+**Versão web:** módulo SAQUES do LabForce NUPEF, com os ensaios de exemplo e a aquisição pela USB
+no navegador: <https://resendepengmec-ai.github.io/labforce-nupef/saques/>
+(código em [resendepengmec-ai/labforce-nupef](https://github.com/resendepengmec-ai/labforce-nupef/tree/main/saques)).
 O relatório completo de engenharia reversa está em `docs/relatorio/index.html`.
 
 ## Rodar (desenvolvimento)
