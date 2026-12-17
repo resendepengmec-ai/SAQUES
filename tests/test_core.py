@@ -248,6 +248,16 @@ def test_autoteste_todos_os_exemplos(tmp_path, monkeypatch):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     monkeypatch.setenv("SAQUES_DATA", str(tmp_path / "dados"))
     monkeypatch.chdir(tmp_path)
+    try:
+        import sounddevice  # noqa: F401
+    except Exception:  # CI Linux sem servidor de áudio: o PortAudio é testado no autoteste do .exe no Windows
+        import sys
+        import types
+        stub = types.ModuleType("sounddevice")
+        stub.get_portaudio_version = lambda: (0, "indisponível neste ambiente")
+        stub.query_devices = lambda *a, **k: []
+        stub.query_hostapis = lambda *a, **k: []
+        monkeypatch.setitem(sys.modules, "sounddevice", stub)
     spec = importlib.util.spec_from_file_location("saques_main", HERE.parent / "main.py")
     main = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(main)
