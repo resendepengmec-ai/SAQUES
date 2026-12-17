@@ -5,6 +5,11 @@ Aquisição e análise de tensão, corrente, velocidade de arame e vazão de gá
 
 Aplicação nova, compatível com o hardware e com os arquivos do SAP V4 (IMC Soldagem).
 
+**Baixar para Windows 10/11 64 bits:** página de [Releases](https://github.com/resendepengmec-ai/SAQUES/releases)
+— `SAQUES-Setup-win64.exe` (instalador) ou `SAQUES-portatil-win64.zip` (sem instalação).
+Versão de teste: o hardware ainda não foi validado com esta aplicação. O executável não tem
+assinatura digital; o SmartScreen pode avisar (confira o `SHA256SUMS.txt`).
+
 **Versão web:** módulo SAQUES do LabForce NUPEF, com os ensaios de exemplo e a aquisição pela USB
 no navegador: <https://resendepengmec-ai.github.io/labforce-nupef/saques/>
 (código em [resendepengmec-ai/labforce-nupef](https://github.com/resendepengmec-ai/labforce-nupef/tree/main/saques)).
@@ -26,11 +31,18 @@ Os testes com ensaios reais usam a pasta `exemplos/` (11 ensaios do SAP V4: curt
 pulsado, duplo arame, MIG CA, plasma-MIG e um arquivo de médias `.aqm`). Outra pasta pode ser
 indicada com `SAQUES_ENSAIOS=/caminho`.
 
-## Empacotar (no Windows 10/11 x64), só depois de aprovado o relatório
+## Empacotar e publicar
+O GitHub Actions (`.github/workflows/release.yml`) roda os testes, gera o executável no Windows
+(PyInstaller), testa o executável empacotado (`SAQUES.exe --autoteste exemplos\CCI309.aqi`),
+compila o instalador (Inno Setup 6) e monta o zip portátil. Em cada push os arquivos ficam como
+artefato do run; numa tag `v<versão>` eles são publicados como Release.
+
+Para publicar uma versão (sempre junto com o módulo web, ver `CLAUDE.md`):
 ```bash
-pyinstaller packaging/saques.spec --noconfirm
+git tag v1.0.0-rc1 && git push origin v1.0.0-rc1
 ```
-Depois compile `packaging/saques.iss` no Inno Setup 6.
+Localmente, no Windows: `pyinstaller packaging/saques.spec --noconfirm` e
+`iscc /DAppVer=1.0.0-rc1 /DAppNum=1.0.0 packaging\saques.iss`.
 
 ## Estrutura
 - `saques/protocol.py`: decodificação dos quadros (8 × int16) e alinhamento

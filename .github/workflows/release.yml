@@ -1,0 +1,114 @@
+# Gera o instalador e a versão portátil do SAQUES para Windows 10/11 x64.
+# - push/PR na main: testes + build + autoteste do exe (artefatos ficam no run, sem publicar).
+# - tag v* (ex.: v1.0.0-rc1): idem e publica a Release com nomes estáveis de arquivo.
+#   O módulo web do LabForce aponta para releases/download/v<VERSAO>/..., então a tag
+#   precisa ser igual à versão do módulo web (ver CLAUDE.md).
+name: build-windows
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Dependências
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libportaudio2 libegl1 libxkbcommon0 libgl1
+          pip install -r requirements.txt pytest
+      - name: Testes
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: pytest -q tests
+      - name: Versão do código = tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V=$(python -c "import saques; print(saques.__version__)")
+          test "v$V" = "${GITHUB_REF_NAME}" || { echo "saques.__version__=$V difere da tag ${GITHUB_REF_NAME}"; exit 1; }
+
+  windows:
+    needs: testes
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Dependências
+        run: pip install -r requirements.txt pyinstaller
+      - name: Versão
+        id: ver
+        shell: bash
+        run: |
+          V=$(python -c "import saques; print(saques.__version__)")
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          echo "num=${V%%-*}" >> "$GITHUB_OUTPUT"
+      - name: PyInstaller
+        run: pyinstaller packaging/saques.spec --noconfirm --distpath dist --workpath build
+      - name: Autoteste do executável empacotado
+        shell: pwsh
+        run: |
+          $env:SAQUES_DATA = "$PWD\dados_ci"
+          $p = Start-Process -FilePath "dist\SAQUES\SAQUES.exe" -ArgumentList "--autoteste", "exemplos\CCI309.aqi" -WorkingDirectory $PWD -Wait -PassThru
+          Get-Content saques_autoteste.txt
+          if ($p.ExitCode -ne 0) { throw "autoteste falhou (código $($p.ExitCode))" }
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVer=${{ steps.ver.outputs.v }}" "/DAppNum=${{ steps.ver.outputs.num }}" packaging\saques.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falhou" }
+          New-Item -ItemType Directory -Force saida | Out-Null
+          Move-Item "packaging\Output\SAQUES-Setup-*.exe" "saida\SAQUES-Setup-win64.exe"
+      - name: Versão portátil (zip)
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse exemplos dist\SAQUES\exemplos
+          Copy-Item tests\SAPV4.CNF dist\SAQUES\SAPV4.CNF
+          Compress-Archive -Path dist\SAQUES -DestinationPath saida\SAQUES-portatil-win64.zip
+          Get-FileHash saida\* -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content saida\SHA256SUMS.txt
+          Get-Content saida\SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SAQUES-win64-${{ steps.ver.outputs.v }}
+          path: saida/*
+
+  release:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: saida
+          merge-multiple: true
+      - name: Publicar Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          PRE=""; case "$TAG" in *-*) PRE="--prerelease";; esac
+          cat > notas.md <<EOF
+          SAQUES — Sistema de Aquisição de Energia de Soldagem, versão ${TAG#v}, para Windows 10/11 64 bits.
+
+          - **SAQUES-Setup-win64.exe**: instalador (sem administrador; instala no perfil do usuário e cria Documentos\\SAQUES com a calibração e os ensaios de exemplo).
+          - **SAQUES-portatil-win64.zip**: versão portátil, sem instalação.
+          - **SHA256SUMS.txt**: somas de verificação.
+
+          O executável não tem assinatura digital: o Windows SmartScreen pode avisar "O Windows protegeu o computador". Confira a soma SHA-256 e use "Mais informações ▸ Executar assim mesmo".
+          Versão web (exemplos e aquisição USB no Chrome/Edge): https://resendepengmec-ai.github.io/labforce-nupef/saques/
+          EOF
+          gh release create "$TAG" saida/* --repo "$GITHUB_REPOSITORY" --title "SAQUES ${TAG#v}" --notes-file notas.md $PRE
