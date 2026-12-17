@@ -14,8 +14,8 @@ Output/
 
 # Dados locais de aquisição e logs
 dados/
-*.sapraw
-sapv5_erro.log
+*.saqraw
+saques_erro.log
 dispositivos.txt
 
 # Segredos

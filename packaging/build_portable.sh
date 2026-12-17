@@ -6,8 +6,8 @@ set -euo pipefail
 PYVER=3.13.17
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${1:?pasta de trabalho}"
-VER=$(python3 -c "import sys; sys.path.insert(0,'$ROOT'); import sapv5; print(sapv5.__version__)")
-OUT="$WORK/SAPV5"
+VER=$(python3 -c "import sys; sys.path.insert(0,'$ROOT'); import saques; print(saques.__version__)")
+OUT="$WORK/SAQUES"
 rm -rf "$OUT" && mkdir -p "$OUT"/{runtime,app,dados} "$WORK/cache"
 
 # 1) Python para Windows
@@ -33,32 +33,32 @@ rm -rf "$SP"/pip "$SP"/pip-*
 rm -f "$SP"/_sounddevice_data/portaudio-binaries/*32bit* "$SP"/_sounddevice_data/portaudio-binaries/*arm64*
 
 # 3) Aplicação
-cp -r "$ROOT/main.py" "$ROOT/sapv5" "$ROOT/assets" "$OUT/app/"
+cp -r "$ROOT/main.py" "$ROOT/saques" "$ROOT/assets" "$OUT/app/"
 mkdir -p "$OUT/app/tools" && cp "$ROOT/tools/listar_dispositivos.py" "$OUT/app/tools/"
 find "$OUT/app" -name __pycache__ -prune -exec rm -rf {} +
 
 # 4) Lançadores (CRLF) e leia-me
 crlf() { sed 's/$/\r/' > "$1"; }
-crlf "$OUT/SAPV5.cmd" <<'EOF'
+crlf "$OUT/SAQUES.cmd" <<'EOF'
 @echo off
-set "SAPV5_DATA=%~dp0dados"
+set "SAQUES_DATA=%~dp0dados"
 start "" "%~dp0runtime\pythonw.exe" "%~dp0app\main.py" %*
 EOF
-crlf "$OUT/SAPV5 (modo console).cmd" <<'EOF'
+crlf "$OUT/SAQUES (modo console).cmd" <<'EOF'
 @echo off
-set "SAPV5_DATA=%~dp0dados"
+set "SAQUES_DATA=%~dp0dados"
 "%~dp0runtime\python.exe" "%~dp0app\main.py" %*
 pause
 EOF
 crlf "$OUT/Diagnostico do dispositivo.cmd" <<'EOF'
 @echo off
-set "SAPV5_DATA=%~dp0dados"
-echo Conecte o SAP pela USB antes de continuar.
+set "SAQUES_DATA=%~dp0dados"
+echo Conecte o SAQUES pela USB antes de continuar.
 pause
 "%~dp0runtime\python.exe" "%~dp0app\tools\listar_dispositivos.py"
 pause
 EOF
 sed "s/@VER@/$VER/" "$ROOT/packaging/LEIA-ME.txt" | crlf "$OUT/LEIA-ME.txt"
 
-( cd "$WORK" && rm -f "SAPV5-portatil-$VER-win64.zip" && zip -qr9 "SAPV5-portatil-$VER-win64.zip" SAPV5 )
-du -sh "$OUT" "$WORK/SAPV5-portatil-$VER-win64.zip"
+( cd "$WORK" && rm -f "SAQUES-portatil-$VER-win64.zip" && zip -qr9 "SAQUES-portatil-$VER-win64.zip" SAQUES )
+du -sh "$OUT" "$WORK/SAQUES-portatil-$VER-win64.zip"

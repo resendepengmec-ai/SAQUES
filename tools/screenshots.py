@@ -10,9 +10,9 @@ sys.path.insert(0, str(ROOT))
 
 from PySide6 import QtCore, QtWidgets  # noqa: E402
 
-from sapv5.device import SimSource  # noqa: E402
-from sapv5.files import read_aqi  # noqa: E402
-from sapv5.ui.main_window import MainWindow  # noqa: E402
+from saques.device import SimSource  # noqa: E402
+from saques.files import read_aqi  # noqa: E402
+from saques.ui.main_window import MainWindow  # noqa: E402
 
 src_dir, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
@@ -88,7 +88,7 @@ w.tabs.setCurrentIndex(5)
 shot("08_informacoes")
 
 # 4) médias de arquivo .aqm (cc1) — inclui arame e gás
-from sapv5.files import read_aqm  # noqa: E402
+from saques.files import read_aqm  # noqa: E402
 means, dt, info = read_aqm(src_dir / "cc1.aqm")
 w.acq.load_means(means, dt)
 w._fill_info(info)

@@ -1,4 +1,4 @@
-"""SAP V5 — aplicação de aquisição para o hardware SAP V4 (IMC) em Windows 10/11."""
+"""SAQUES — Sistema de Aquisição de Energia de Soldagem. Compatível com o hardware e os arquivos do SAP V4 (IMC), em Windows 10/11."""
 
 __version__ = "5.0.0-rc1"
 

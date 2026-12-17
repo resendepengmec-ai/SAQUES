@@ -1,4 +1,4 @@
-"""Interface principal do SAP V5 (PySide6 + pyqtgraph)."""
+"""Interface principal do SAQUES (PySide6 + pyqtgraph)."""
 from __future__ import annotations
 
 import time
@@ -163,7 +163,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, base_dir: Path, assets: Path):
         super().__init__()
         self.base_dir = base_dir
-        self.setWindowTitle(f"SAP V5 — Aquisição de Dados para Soldagem  ({__version__})")
+        self.setWindowTitle(f"SAQUES — Sistema de Aquisição de Energia de Soldagem  ({__version__})")
         self.resize(1440, 900)
         self.setStyleSheet(QSS)
         self.font_family = load_fonts(assets)
@@ -210,7 +210,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.mode = QtWidgets.QComboBox()
         self.mode.addItems(["Aquisição contínua", "Aquisição única (600 s)", "Aquisição com trigger"])
         self.src_sel = QtWidgets.QComboBox()
-        self.src_sel.addItems(["Hardware SAP (USB)", "Simulador (arquivo .aqi)"])
+        self.src_sel.addItems(["Hardware SAQUES (USB)", "Simulador (arquivo .aqi)"])
         h.addWidget(self.btn_start)
         h.addWidget(self.btn_stop)
         h.addWidget(self.mode)
@@ -424,7 +424,7 @@ class MainWindow(QtWidgets.QMainWindow):
             lab = QtWidgets.QLabel("--")
             f.addRow(k, lab)
             self.diag[k] = lab
-        self.btn_raw = QtWidgets.QPushButton("Gravar fluxo bruto (.sapraw)", checkable=True, toggled=self.toggle_raw)
+        self.btn_raw = QtWidgets.QPushButton("Gravar fluxo bruto (.saqraw)", checkable=True, toggled=self.toggle_raw)
         f.addRow(self.btn_raw)
         g.addWidget(st, 0, 1)
         lg = QtWidgets.QGroupBox("Registro")
@@ -496,8 +496,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def toggle_raw(self, on):
         if on:
-            p, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Fluxo bruto", str(self.base_dir / "captura.sapraw"),
-                                                         "Fluxo bruto (*.sapraw)")
+            p, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Fluxo bruto", str(self.base_dir / "captura.saqraw"),
+                                                         "Fluxo bruto (*.saqraw)")
             if not p:
                 self.btn_raw.setChecked(False)
                 return
@@ -511,7 +511,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.acq.single_shot = self.mode.currentIndex() == 1
         self.acq.trigger.enabled = self.mode.currentIndex() == 2
         if self.src_sel.currentIndex() == 1:
-            p, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Arquivo para simular", str(self.base_dir), "SAP (*.aqi)")
+            p, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Arquivo para simular", str(self.base_dir), "SAQUES (*.aqi)")
             if not p:
                 return
             sig, _ = read_aqi(p)
@@ -532,8 +532,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 for line in log:
                     self._log(line)
                 if src is None:
-                    QtWidgets.QMessageBox.warning(self, "SAP não encontrado",
-                        "O hardware SAP não foi encontrado ou não pôde ser aberto.\n\n"
+                    QtWidgets.QMessageBox.warning(self, "SAQUES não encontrado",
+                        "O hardware SAQUES não foi encontrado ou não pôde ser aberto.\n\n"
                         "Verifique: cabo USB, Gerenciador de Dispositivos (Áudio), "
                         "Privacidade ▸ Microfone ▸ permitir apps da área de trabalho.\n"
                         "Detalhes na aba Dispositivo / Diagnóstico.")
@@ -574,7 +574,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def open_file(self):
         p, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Abrir aquisição", str(self.base_dir),
-                                                     "SAP (*.aqi *.aqm);;Instantâneos (*.aqi);;Médias (*.aqm)")
+                                                     "SAQUES (*.aqi *.aqm);;Instantâneos (*.aqi);;Médias (*.aqm)")
         if not p:
             return
         try:
@@ -608,7 +608,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def save_means(self):
         if not self.acq.mean_series(1):
             return
-        p, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Salvar médias", str(self.base_dir), "SAP médias (*.aqm)")
+        p, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Salvar médias", str(self.base_dir), "SAQUES médias (*.aqm)")
         if p:
             write_aqm(p, {s: self.acq.mean_series(s) for s in (1, 2)}, self.acq.mean_dt, self._collect_info())
             self._log(f"Salvo {p}")
@@ -622,7 +622,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.acq.load_signals(sig)
         n = len(sig["U1"])
         self._log(f"Aberto {Path(name).name}: {n} amostras ({n / FS:.2f} s)")
-        self.setWindowTitle(f"SAP V5 — {Path(name).name}")
+        self.setWindowTitle(f"SAQUES — {Path(name).name}")
         self.inst_t0.setValue(0)
         self.load_inst()
         self.h_t0.setValue(0)
@@ -632,7 +632,7 @@ class MainWindow(QtWidgets.QMainWindow):
         a, b = self.acq.available()
         if b <= a:
             return
-        p, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Salvar aquisição", str(self.base_dir), "SAP (*.aqi)")
+        p, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Salvar aquisição", str(self.base_dir), "SAQUES (*.aqi)")
         if p:
             w = self.acq.window(a, b)
             write_aqi(p, w, make_header(self._collect_info()))

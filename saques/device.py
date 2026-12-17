@@ -57,7 +57,7 @@ def list_input_devices() -> list[DeviceInfo]:
 
 
 def candidates(devs: list[DeviceInfo]) -> list[tuple[DeviceInfo, bool]]:
-    """Lista (dispositivo, exclusivo) na ordem de preferência para o SAP."""
+    """Lista (dispositivo, exclusivo) na ordem de preferência para o SAQUES."""
     order = {("Windows WASAPI", True): 0, ("Windows WDM-KS", False): 1,
              ("Windows WASAPI", False): 2, ("MME", False): 3, ("Windows DirectSound", False): 4}
     res = []
@@ -174,7 +174,7 @@ class SimSource(Source):
 
 
 def open_best(devs: list[DeviceInfo] | None = None) -> tuple[Source | None, list[str]]:
-    """Abre o SAP no melhor modo disponível. Retorna (fonte, log de tentativas)."""
+    """Abre o SAQUES no melhor modo disponível. Retorna (fonte, log de tentativas)."""
     log = []
     devs = list_input_devices() if devs is None else devs
     cands = candidates(devs)

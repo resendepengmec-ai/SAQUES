@@ -5,17 +5,17 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from sapv5 import FS
-from sapv5.acquire import Acquirer
-from sapv5.analysis import transfer_histograms, window_stats, beads
-from sapv5.calibration import Calibration
-from sapv5.device import SimSource, DeviceInfo, candidates
-from sapv5.files import read_aqi, write_aqi, export_inst_txt
-from sapv5.protocol import decode, encode, find_alignment, CHANNELS
+from saques import FS
+from saques.acquire import Acquirer
+from saques.analysis import transfer_histograms, window_stats, beads
+from saques.calibration import Calibration
+from saques.device import SimSource, DeviceInfo, candidates
+from saques.files import read_aqi, write_aqi, export_inst_txt
+from saques.protocol import decode, encode, find_alignment, CHANNELS
 
 HERE = Path(__file__).parent
-# Pasta "ensaios_de_soldagem" do pacote original do SAP V4 (não versionada).
-SAMPLES = Path(os.environ.get("SAPV5_ENSAIOS", HERE / "ensaios_de_soldagem"))
+# Ensaios de exemplo do SAP V4 (pasta exemplos/ do repositório).
+SAMPLES = Path(os.environ.get("SAQUES_ENSAIOS", HERE.parent / "exemplos"))
 needs_samples = pytest.mark.skipif(not SAMPLES.exists(), reason="ensaios originais ausentes")
 
 
@@ -218,7 +218,7 @@ def test_channel_order_gas_vs_wire():
 
 @needs_samples
 def test_info_block_and_aqm(tmp_path):
-    from sapv5.files import header_info, make_header, read_aqm, write_aqm, header_info
+    from saques.files import header_info, make_header, read_aqm, write_aqm, header_info
     _, hdr = read_aqi(SAMPLES / "cc1.aqi")
     info = header_info(hdr)
     assert info["fonte1"]["Material do arame"] == "E70S6"

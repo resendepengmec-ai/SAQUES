@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAP V5 — relatório de engenharia reversa</title>
+<title>SAQUES — relatório de engenharia reversa</title>
 <meta name="claude:search" content="Relatório técnico de engenharia reversa do software de aquisição de dados de soldagem SAP V4 e da nova aplicação para Windows 10 e 11. Explica a causa da incompatibilidade, o protocolo do hardware visto como placa de som USB, os formatos de arquivo .aqi e .aqm, e mostra capturas de tela da nova interface antes do instalador.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -66,7 +66,7 @@ footer{margin:64px 0 40px;color:var(--mut);font-size:14px}
 </head>
 <body>
 <header><div class="in">
-<p class="meta">SAP V4 (IMC Soldagem) → SAP V5 · relatório de engenharia reversa · 17/12/2026 · versão 5.0.0-rc1 (antes do instalador)</p>
+<p class="meta">SAP V4 (IMC Soldagem) → SAQUES, Sistema de Aquisição de Energia de Soldagem · relatório de engenharia reversa · 17/12/2026 · versão 5.0.0-rc1 (antes do instalador)</p>
 <h1>O hardware está bom; o software antigo não encontra o dispositivo nem garante um fluxo limpo no Windows 10/11</h1>
 <p class="lead">O SAP V4 se apresenta ao Windows como uma <b>placa de som USB</b> chamada “IMC ENG. SAPV4.”. Os dados de solda chegam codificados no áudio. O programa original procura o dispositivo com uma comparação rígida de nome e abre a entrada pelo caminho de áudio comum (waveIn). No Windows 10/11 esse caminho passa pelo nome “Microfone (…)”, pela privacidade do microfone e pelo processamento de áudio. Construí uma aplicação nova que decodifica o mesmo protocolo, lê e grava os mesmos arquivos, e abre o hardware em modo exclusivo.</p>
 </div></header>
@@ -78,9 +78,9 @@ footer{margin:64px 0 40px;color:var(--mut);font-size:14px}
 <div>
 <h2 style="margin-top:0">O que você precisa decidir</h2>
 <ol class="steps">
-<li><b>Teste rápido sem código</b> (10 min, opcional): renomear a entrada de áudio do SAP no Windows para fazer o programa antigo funcionar. Isso confirma o diagnóstico. Os passos estão em <a href="#causa">Causa</a>.</li>
-<li><b>Teste da nova aplicação no seu notebook com o SAP ligado</b>: rodar a versão de teste, aba “Dispositivo / Diagnóstico”, gravar 30 s de fluxo bruto (.sapraw) durante uma solda e me enviar o arquivo.</li>
-<li><b>Aprovar o visual e as funções</b> abaixo. Só depois gero o instalador final (SAPV5-Setup.exe).</li>
+<li><b>Teste rápido sem código</b> (10 min, opcional): renomear a entrada de áudio do SAQUES no Windows para fazer o programa antigo funcionar. Isso confirma o diagnóstico. Os passos estão em <a href="#causa">Causa</a>.</li>
+<li><b>Teste da nova aplicação no seu notebook com o SAQUES ligado</b>: rodar a versão de teste, aba “Dispositivo / Diagnóstico”, gravar 30 s de fluxo bruto (.saqraw) durante uma solda e me enviar o arquivo.</li>
+<li><b>Aprovar o visual e as funções</b> abaixo. Só depois gero o instalador final (SAQUES-Setup.exe).</li>
 </ol>
 </div>
 <figure style="margin:0"><img src="img/01_instantaneos_ao_vivo.webp" alt="Tela da nova aplicação adquirindo dados de duplo arame: tensão e corrente das fontes 1 e 2 em gráficos empilhados, painel digital embaixo" width="1440" height="900"><figcaption>Nova aplicação em aquisição (simulador reproduzindo o ensaio de duplo arame).</figcaption></figure>
@@ -92,21 +92,21 @@ footer{margin:64px 0 40px;color:var(--mut);font-size:14px}
 <div><b>0 <span class="pt">drivers</span></b><span>a instalar: usa o driver de áudio USB nativo do Windows</span></div>
 </div>
 
-<div class="box warn"><p><b>Ainda não validado com o hardware.</b> O formato dos arquivos e a decodificação foram validados com os ensaios gravados. A leitura ao vivo do SAP no Windows 10/11 ainda não foi testada, porque o hardware não está aqui. A nova aplicação já mede e mostra a taxa real de quadros, o alinhamento e a bateria, para confirmar isso no primeiro uso.</p></div>
+<div class="box warn"><p><b>Ainda não validado com o hardware.</b> O formato dos arquivos e a decodificação foram validados com os ensaios gravados. A leitura ao vivo do SAQUES no Windows 10/11 ainda não foi testada, porque o hardware não está aqui. A nova aplicação já mede e mostra a taxa real de quadros, o alinhamento e a bateria, para confirmar isso no primeiro uso.</p></div>
 
 <h2 id="causa">Por que o programa original falha no Windows 10/11</h2>
 <p>Desmontei o executável <code>SAPV4.41Ds.exe</code> (C++Builder 2009, 32 bits). Ele não usa driver próprio: importa apenas funções de áudio do Windows (<code>waveInOpen</code>, <code>waveInGetDevCapsA</code> e afins). As causas abaixo vêm do próprio código.</p>
 <table class="stack">
 <thead><tr><th>Causa</th><th>Evidência no código</th><th>Efeito no Windows 10/11</th><th>Certeza</th></tr></thead>
 <tbody>
-<tr><td><b>1. Busca do dispositivo pelo início do nome</b></td><td>Rotina <code>0x417D44</code>: percorre as entradas de áudio e compara os 15 primeiros caracteres do nome com <code>"IMC ENG. SAPV4."</code> (<code>strncmp</code>). Sem alternativa.</td><td>O Windows moderno nomeia a entrada como <i>“Microfone (IMC ENG. SAPV4.)”</i>. O nome não começa com o texto esperado, o programa não acha o SAP e abre em “somente leitura de arquivos”.</td><td><span class="tag ok">confirmada no código</span></td></tr>
+<tr><td><b>1. Busca do dispositivo pelo início do nome</b></td><td>Rotina <code>0x417D44</code>: percorre as entradas de áudio e compara os 15 primeiros caracteres do nome com <code>"IMC ENG. SAPV4."</code> (<code>strncmp</code>). Sem alternativa.</td><td>O Windows moderno nomeia a entrada como <i>“Microfone (IMC ENG. SAPV4.)”</i>. O nome não começa com o texto esperado, o programa não acha o SAQUES e abre em “somente leitura de arquivos”.</td><td><span class="tag ok">confirmada no código</span></td></tr>
 <tr><td><b>2. Abertura pelo caminho de áudio comum</b></td><td><code>waveInOpen</code>, PCM 16 bits, mono, 32 kHz, sem modo exclusivo.</td><td>Passa pela privacidade do microfone (apps da área de trabalho bloqueados → silêncio), pelo volume de gravação, pelo controle automático de ganho e pelos “aprimoramentos”. Qualquer alteração de amplitude corrompe um fluxo digital.</td><td><span class="tag warn">provável</span></td></tr>
 <tr><td><b>3. Taxa declarada × taxa real</b></td><td>O programa abre 32 000 palavras/s, mas conta 500 quadros por buffer e usa 5000 quadros/s, o que dá 40 000 palavras/s. O ripple da rede aparece em 360 Hz e 720 Hz (6× e 12× 60 Hz) nos dados gravados só com fs = 5000.</td><td>Se o Windows novo reamostra ou descarta o excesso de cada pacote USB, os quadros chegam quebrados.</td><td><span class="tag no">hipótese a medir</span></td></tr>
 <tr><td><b>4. Processamento pesado dentro do callback de áudio</b></td><td>No evento <code>WIM_DATA</code>, decodificação e rotinas de tela rodam dentro da própria função de retorno.</td><td>A Microsoft documenta que isso pode travar. Fica mais sensível com a pilha de áudio atual.</td><td><span class="tag warn">risco</span></td></tr>
 </tbody></table>
 <div class="box"><h3>Teste rápido do diagnóstico (programa antigo, sem código)</h3>
 <ol>
-<li>Conecte o SAP. Abra <code>mmsys.cpl</code> (Som) ▸ aba <b>Gravação</b>.</li>
+<li>Conecte o SAQUES. Abra <code>mmsys.cpl</code> (Som) ▸ aba <b>Gravação</b>.</li>
 <li>Na entrada “IMC ENG. SAPV4.”: Propriedades ▸ Geral ▸ renomeie para <code>IMC ENG. SAPV4.</code> (assim o nome passa a começar pelo texto esperado).</li>
 <li>Aba <b>Níveis</b>: 100. Aba <b>Aprimoramentos</b> ou <b>Avançado</b>: desative todos os efeitos e marque “Permitir que aplicativos assumam controle exclusivo”.</li>
 <li>Configurações ▸ Privacidade ▸ Microfone ▸ ative “Permitir que aplicativos da área de trabalho acessem o microfone”.</li>
@@ -148,7 +148,7 @@ footer{margin:64px 0 40px;color:var(--mut);font-size:14px}
 <tr><td>Busca por trecho do nome (“IMC ENG”, “SAPV4”) + escolha manual</td><td>Corrige a causa 1 e funciona em qualquer idioma do Windows</td><td>—</td></tr>
 <tr><td>Thread de aquisição separada da tela; buffer circular de 600 s</td><td>Corrige a causa 4; mantém o limite de 10 min do original (~96 MB)</td><td>—</td></tr>
 <tr><td>Fontes digitais carregadas pelo app</td><td>Não precisa instalar fontes no Windows (passo manual do manual antigo)</td><td>Fonte freeware: o Readme vai junto, como a licença exige</td></tr>
-<tr><td>Dados do usuário em Documentos\SAPV5</td><td>Funciona sem administrador; o SAPV4.CNF de calibração fica junto dos ensaios</td><td>O .CNF de cada maleta precisa ser copiado</td></tr>
+<tr><td>Dados do usuário em Documentos\SAQUES</td><td>Funciona sem administrador; o SAPV4.CNF de calibração fica junto dos ensaios</td><td>O .CNF de cada maleta precisa ser copiado</td></tr>
 </tbody></table>
 
 <h2 id="validacao">O que está validado e o que não está</h2>
@@ -161,14 +161,14 @@ footer{margin:64px 0 40px;color:var(--mut);font-size:14px}
 <tr><td>Perda de dados no meio do fluxo</td><td>Descarta 3 palavras e verifica o realinhamento</td><td><span class="tag ok">ok</span></td></tr>
 <tr><td>Trigger</td><td>Corrente &gt; 100 A em t = 1,5 s</td><td><span class="tag ok">disparo exato</span></td></tr>
 <tr><td>Histogramas</td><td>Pulsado ER70: 392 picos em 6 s = 65,3 Hz, igual ao espectro</td><td><span class="tag ok">ok</span></td></tr>
-<tr><td>Hardware real no Windows 10/11</td><td>Precisa do SAP conectado</td><td><span class="tag no">pendente</span></td></tr>
+<tr><td>Hardware real no Windows 10/11</td><td>Precisa do SAQUES conectado</td><td><span class="tag no">pendente</span></td></tr>
 <tr><td>Bits 14/15 (pulsos) e uso do “OffSet” do .CNF</td><td>O significado exato não ficou claro no código</td><td><span class="tag warn">não usados na v5</span></td></tr>
 </tbody></table>
 <p class="meta">Diferença de método: no pulsado, contar períodos pela tensão gera cerca de 7 % de eventos espúrios por ruído na base. O original usa uma janela de 1 ms acima e abaixo do limiar. Vou replicar essa regra antes do instalador, para que os histogramas fiquem comparáveis aos da v4.</p>
 
 <h2 id="riscos">Riscos e pontos de atenção</h2>
 <ul>
-<li><b>Hipótese da taxa (causa 3).</b> Se o Windows 10/11 descartar o excesso de cada pacote USB mesmo em modo exclusivo, a solução de software não basta. Nesse caso a saída é WDM-KS (já incluído) ou uma atualização de firmware pela IMC. O .sapraw que você gravar responde isso.</li>
+<li><b>Hipótese da taxa (causa 3).</b> Se o Windows 10/11 descartar o excesso de cada pacote USB mesmo em modo exclusivo, a solução de software não basta. Nesse caso a saída é WDM-KS (já incluído) ou uma atualização de firmware pela IMC. O .saqraw que você gravar responde isso.</li>
 <li><b>Calibração por equipamento.</b> Cada maleta tem seu SAPV4.CNF. Sem ele, a v5 usa os valores padrão do executável e avisa no registro.</li>
 <li><b>SmartScreen.</b> Um instalador sem assinatura digital mostra o aviso “Windows protegeu o computador”. Para distribuir a clientes, recomendo um certificado de assinatura de código.</li>
 <li><b>Aspecto legal.</b> A engenharia reversa foi feita só para interoperar com o hardware que você possui. A Lei 9.609/98, art. 6º, ampara a integração tecnicamente indispensável para uso próprio. Não redistribua o executável, o manual nem o .CNF da IMC junto com a v5. Para distribuir a terceiros, vale consultar o jurídico e, se possível, a própria IMC.</li>
@@ -178,11 +178,11 @@ footer{margin:64px 0 40px;color:var(--mut);font-size:14px}
 <ol class="steps">
 <li>Você aprova o visual e as funções (ou pede ajustes).</li>
 <li>Gero a versão de teste portátil (.zip, sem instalação) com PyInstaller.</li>
-<li>Você roda com o SAP: aba Diagnóstico com taxa ≈ 5000 quadros/s e bateria plausível; grava 30 s de .sapraw durante uma solda.</li>
+<li>Você roda com o SAQUES: aba Diagnóstico com taxa ≈ 5000 quadros/s e bateria plausível; grava 30 s de .saqraw durante uma solda.</li>
 <li>Ajusto o que o fluxo real mostrar e a regra de 1 ms dos histogramas.</li>
 <li>Gero o instalador final com Inno Setup (Windows 10/11 x64, sem administrador, associa .aqi).</li>
 </ol>
-<footer>Código-fonte, testes e scripts de empacotamento em <code>sapv5/</code>. Endereços citados referem-se ao SAPV4.41Ds.exe (ImageBase 0x400000).</footer>
+<footer>Código-fonte, testes e scripts de empacotamento em <code>saques/</code>. Endereços citados referem-se ao SAPV4.41Ds.exe (ImageBase 0x400000).</footer>
 </main>
 <script>
 {
@@ -196,7 +196,7 @@ const shots=[
 ["05_histograma","Histograma de picos de corrente (pulsado) e estatísticas de todos os histogramas."],
 ["05b_histograma_curto","Período de transferência em curto-circuito: 392 eventos, média 17,9 ms; diâmetro de gota estimado."],
 ["06_UxI_curto","Gráfico U×I do curto-circuito: o ciclo de arco e curto fica visível."],
-["07_diagnostico","Diagnóstico: dispositivos detectados (★ = SAP), taxa medida, alinhamento, bateria e gravação do fluxo bruto."],
+["07_diagnostico","Diagnóstico: dispositivos detectados (★ = SAQUES), taxa medida, alinhamento, bateria e gravação do fluxo bruto."],
 ["08_informacoes","Informações lidas do cabeçalho do arquivo original, editáveis e gravadas no .aqi/.aqm."]];
 const gal=document.getElementById('gal');
 gal.innerHTML=shots.map(([f,c])=>`<figure><img loading="lazy" src="img/${f}.webp" alt="${c.replace(/"/g,'&quot;')}" width="1440" height="900"><figcaption>${c}</figcaption></figure>`).join('');
