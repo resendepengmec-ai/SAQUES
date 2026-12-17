@@ -239,3 +239,20 @@ def test_short_circuit_events_consistent():
     h = transfer_histograms(sig["U1"][25000:60000], sig["I1"][25000:60000])
     assert h["T"].total == h["Tc"].total == h["Ip"].total
     assert 15 < h["T"].mean < 21
+
+
+@needs_samples
+def test_autoteste_todos_os_exemplos(tmp_path, monkeypatch):
+    """O modo --autoteste (usado no executável e na CI) analisa todos os ensaios da pasta."""
+    import importlib.util
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.setenv("SAQUES_DATA", str(tmp_path / "dados"))
+    monkeypatch.chdir(tmp_path)
+    spec = importlib.util.spec_from_file_location("saques_main", HERE.parent / "main.py")
+    main = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(main)
+    assert main.autoteste([str(SAMPLES)]) == 0
+    texto = (tmp_path / "saques_autoteste.txt").read_text(encoding="utf-8")
+    n = len([p for p in SAMPLES.iterdir() if p.suffix.lower() in (".aqi", ".aqm")])
+    assert texto.count("OK  ensaio ") == n == 11
+    assert texto.rstrip().endswith("RESULTADO: OK")

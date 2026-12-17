@@ -59,13 +59,19 @@ jobs:
           echo "num=${V%%-*}" >> "$GITHUB_OUTPUT"
       - name: PyInstaller
         run: pyinstaller packaging/saques.spec --noconfirm --distpath dist --workpath build
-      - name: Autoteste do executável empacotado
+      - name: Autoteste com todos os exemplos (código-fonte × executável empacotado)
         shell: pwsh
         run: |
           $env:SAQUES_DATA = "$PWD\dados_ci"
-          $p = Start-Process -FilePath "dist\SAQUES\SAQUES.exe" -ArgumentList "--autoteste", "exemplos\CCI309.aqi" -WorkingDirectory $PWD -Wait -PassThru
+          python main.py --autoteste exemplos
+          if ($LASTEXITCODE -ne 0) { throw "autoteste do código-fonte falhou" }
+          Move-Item -Force saques_autoteste.txt autoteste_fonte.txt
+          $p = Start-Process -FilePath "dist\SAQUES\SAQUES.exe" -ArgumentList "--autoteste", "exemplos" -WorkingDirectory $PWD -Wait -PassThru
           Get-Content saques_autoteste.txt
-          if ($p.ExitCode -ne 0) { throw "autoteste falhou (código $($p.ExitCode))" }
+          if ($p.ExitCode -ne 0) { throw "autoteste do executável falhou (código $($p.ExitCode))" }
+          $dif = Compare-Object (Get-Content autoteste_fonte.txt) (Get-Content saques_autoteste.txt)
+          if ($dif) { $dif | Format-Table -AutoSize | Out-String -Width 400; throw "executável e código-fonte deram resultados diferentes" }
+          "Executável idêntico ao código-fonte nos $((Get-ChildItem exemplos -Include *.aqi,*.aqm -Recurse).Count) ensaios."
       - name: Inno Setup
         shell: pwsh
         run: |

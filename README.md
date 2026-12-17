@@ -33,7 +33,7 @@ indicada com `SAQUES_ENSAIOS=/caminho`.
 
 ## Empacotar e publicar
 O GitHub Actions (`.github/workflows/release.yml`) roda os testes, gera o executável no Windows
-(PyInstaller), testa o executável empacotado (`SAQUES.exe --autoteste exemplos\CCI309.aqi`),
+(PyInstaller), testa o executável empacotado (`SAQUES.exe --autoteste exemplos`, todos os ensaios da pasta, com saída idêntica à do código-fonte),
 compila o instalador (Inno Setup 6) e monta o zip portátil. Em cada push os arquivos ficam como
 artefato do run; quando `saques/__init__.py` traz uma versão ainda sem Release, a própria
 Action cria a tag `v<versão>` e publica a Release (sempre junto com o módulo web, ver `CLAUDE.md`).

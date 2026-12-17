@@ -38,10 +38,49 @@ def install_crash_log(data: Path):
     sys.excepthook = hook
 
 
-def autoteste(argv: list[str]) -> int:
-    """Teste sem janela do executável empacotado (CI e suporte): SAQUES.exe --autoteste [ensaio.aqi].
+def ensaios_exemplo(argv: list[str], base: Path) -> list[Path]:
+    """Ensaios .aqi/.aqm indicados (arquivos ou pastas) ou, sem argumento, os da pasta de exemplos."""
+    if argv:
+        alvos = [Path(a) for a in argv]
+    else:
+        here = Path(__file__).resolve().parent
+        alvos = [p for p in (base / "exemplos", Path(sys.executable).parent / "exemplos", here / "exemplos")
+                 if p.is_dir()][:1]
+    out = []
+    for a in alvos:
+        out += sorted(p for p in a.iterdir() if p.suffix.lower() in (".aqi", ".aqm")) if a.is_dir() else [a]
+    return out
 
-    Confere Qt (plataforma offscreen), PortAudio do sounddevice, protocolo e análise.
+
+def resumo_ensaio(arq: Path, np, read_aqi, read_aqm, transfer_histograms, window_stats, beads) -> str:
+    """Análise completa de um ensaio, como na janela: fontes em uso, histogramas, médias de 1 s e cordões."""
+    g = lambda x: f"{x:.6g}"
+    if arq.suffix.lower() == ".aqm":
+        means, dt, _ = read_aqm(arq)
+        m = means[1]
+        return f"(aqm: {len(m['Im'])} médias de {g(dt)} s; Im {g(float(np.mean(m['Im'])))} A, Um {g(float(np.mean(m['Um'])))} V)"
+    sig, _ = read_aqi(arq)
+    partes = [f"{len(sig['U1'])} amostras"]
+    for f in (1, 2):
+        u, i = sig[f"U{f}"], sig[f"I{f}"]
+        if np.mean(np.abs(u)) < 2 or np.mean(np.abs(i)) < 5:
+            continue  # fonte parada (mesmo critério do módulo web)
+        h = transfer_histograms(u, i)
+        st = window_stats(sig, f, 1.0)
+        hs = " ".join(f"{k} {h[k].total}/{g(h[k].mean)}" for k in ("T", "Ta", "Tc", "Ip", "Up"))
+        partes.append(f"fonte {f}: {hs}; {len(st['Im'])} médias, {len(beads(st))} cordões")
+        if not h["Ip"].total:
+            raise ValueError(f"fonte {f} sem picos de corrente")
+    return "(" + " | ".join(partes) + ")"
+
+
+def autoteste(argv: list[str]) -> int:
+    """Teste sem janela (CI e suporte): SAQUES.exe --autoteste [pasta ou ensaio .aqi/.aqm ...].
+
+    Confere Qt (plataforma offscreen), PortAudio do sounddevice, protocolo e análise sintética e roda
+    a análise completa em TODOS os ensaios da pasta de exemplos (sem argumento: procura "exemplos" na
+    pasta de dados, ao lado do executável e na do código). Cada ensaio gera uma linha com os resultados
+    em 6 algarismos: a CI exige saída idêntica entre o código-fonte e o executável empacotado.
     O exe não tem console: o resultado vai para saques_autoteste.txt na pasta atual e para o código de saída.
     """
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -58,8 +97,8 @@ def autoteste(argv: list[str]) -> int:
         from saques import __version__, FS
         from saques.calibration import Calibration
         from saques.protocol import decode, encode, CHANNELS
-        from saques.analysis import transfer_histograms
-        from saques.files import read_aqi
+        from saques.analysis import transfer_histograms, window_stats, beads
+        from saques.files import read_aqi, read_aqm
         linhas.append(f"SAQUES {__version__} | PortAudio {sounddevice.get_portaudio_version()[1]}")
         app = QtWidgets.QApplication(sys.argv[:1])
         base, assets = base_paths()
@@ -76,11 +115,14 @@ def autoteste(argv: list[str]) -> int:
         h = transfer_histograms(d["U1"], d["I1"])
         checar("período sintético 10 ms", abs(h["T"].mean - 10.0) < 0.05, f"({h['T'].mean:.3f} ms)")
         checar("curto sintético 2 ms", abs(h["Tc"].mean - 2.0) < 0.05, f"({h['Tc'].mean:.3f} ms)")
-        if argv:
-            s, _ = read_aqi(argv[0])
-            h = transfer_histograms(s["U1"], s["I1"])
-            checar(f"ensaio {Path(argv[0]).name}", h["T"].total > 0 and np.isfinite(h["T"].mean),
-                   f"({h['T'].total} períodos, média {h['T'].mean:.2f} ms)")
+        arquivos = ensaios_exemplo(argv, base)
+        checar("ensaios de exemplo encontrados", arquivos, f"({len(arquivos)})")
+        for arq in arquivos:
+            try:
+                checar(f"ensaio {arq.name}", True, resumo_ensaio(arq, np, read_aqi, read_aqm,
+                                                                 transfer_histograms, window_stats, beads))
+            except Exception as e:
+                checar(f"ensaio {arq.name}", False, f"({type(e).__name__}: {e})")
         w.close()
         app.quit()
     except Exception:
