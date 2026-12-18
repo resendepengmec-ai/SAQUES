@@ -17,6 +17,7 @@ from ..files import (INFO_ROWS, export_csv, export_inst_txt, header_info, make_h
                      read_aqm, write_aqi, write_aqm)
 from ..protocol import CHANNELS
 from ..transferencia import NOMES as MODO_NOME, Parametros as ParTransf, classificar_ensaio
+from .aba_calibracao import AbaCalibracao
 from .aba_transferencia import NAO_CLASSIFICAR, AbaTransferencia
 
 # Paleta (dataviz, modo escuro validado): cor = identidade da FONTE, nunca da grandeza.
@@ -162,14 +163,15 @@ class DigitalPanel(QtWidgets.QFrame):
 
 
 class MainWindow(QtWidgets.QMainWindow):
-    def __init__(self, base_dir: Path, assets: Path):
+    def __init__(self, base_dir: Path, assets: Path, cnf_path: Path | None = None):
         super().__init__()
         self.base_dir = base_dir
+        self.cnf_path = Path(cnf_path) if cnf_path else base_dir / "SAPV4.CNF"
         self.setWindowTitle(f"SAQUES — Sistema de Aquisição de Energia de Soldagem  ({__version__})")
         self.resize(1440, 900)
         self.setStyleSheet(QSS)
         self.font_family = load_fonts(assets)
-        cnf = base_dir / "SAPV4.CNF"
+        cnf = self.cnf_path
         self.cal = Calibration.load(cnf) if cnf.exists() else Calibration()
         self.info = WeldInfo()
         self.acq = Acquirer(self.cal, info=self.info)
@@ -198,6 +200,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tabs.addTab(self._tab_diag(), "Dispositivo / Diagnóstico")
         self.aba_tr = AbaTransferencia(self.acq, self.base_dir)   # no fim: os índices fixos acima não mudam
         self.tabs.addTab(self.aba_tr, "Transferência")
+        self.aba_cal = AbaCalibracao(self)
+        self.tabs.addTab(self.aba_cal, "Calibração")
         v.addWidget(self.tabs, 1)
         self.panel = DigitalPanel(self.font_family)
         v.addWidget(self.panel)
@@ -467,9 +471,12 @@ class MainWindow(QtWidgets.QMainWindow):
     def load_cnf(self):
         p, _ = QtWidgets.QFileDialog.getOpenFileName(self, "SAPV4.CNF", str(self.base_dir), "CNF (*.CNF *.cnf)")
         if p:
-            self.cal = Calibration.load(p)
-            self.acq.cal = self.cal
+            self.usar_calibracao(Calibration.load(p))
             self._log(f"Calibração carregada: {p}")
+
+    def usar_calibracao(self, cal: Calibration):
+        self.cal = cal
+        self.acq.cal = cal
 
     def config_trigger(self):
         tg = self.acq.trigger

@@ -20,6 +20,7 @@ from .device import Source
 from .protocol import CHANNELS, battery_voltage, decode, find_alignment
 
 MAX_SECONDS = 600
+RAW_SECONDS = 4          # brutos guardados para a calibração (~320 kB)
 
 
 @dataclass
@@ -73,6 +74,9 @@ class Acquirer:
         self._blocks = 0
         self._rate_t0 = None
         self._rate_n0 = 0
+        self.raw_cap = RAW_SECONDS * FS      # quadros brutos alinhados (calibração)
+        self._raw = np.zeros((self.raw_cap, WORDS_PER_FRAME), np.int16)
+        self._raw_total = 0
 
     # ------------------------------------------------------------------ controle
     def start(self, src: Source):
@@ -84,6 +88,7 @@ class Acquirer:
             self._pending = np.zeros((len(CHANNELS), 0), np.float32)
             self._carry = np.zeros(0, np.int16)
             self._aligned = False
+            self._raw_total = 0
             self.status = Status(running=True, source=src.description)
             self._lost_seen, self._blocks = 0, 0
         self.src = src
@@ -165,6 +170,7 @@ class Acquirer:
         self._carry = w[n * WORDS_PER_FRAME:]
         if n == 0:
             return
+        self._store_raw(w[: n * WORDS_PER_FRAME])
         d = decode(w[: n * WORDS_PER_FRAME], self.cal)
         block = np.vstack([d[c] for c in CHANNELS])
         self.status.battery_v = battery_voltage(d["_ubat_raw"], self.cal)
@@ -178,6 +184,27 @@ class Acquirer:
         if self.src:
             self.status.dropped_words = self.src.dropped
             self.status.overflows = self.src.overflows
+
+    def _store_raw(self, w: np.ndarray):
+        q = np.asarray(w, np.int16).reshape(-1, WORDS_PER_FRAME)[-self.raw_cap:]
+        n = len(q)
+        with self.lock:
+            start = self._raw_total % self.raw_cap
+            first = min(n, self.raw_cap - start)
+            self._raw[start:start + first] = q[:first]
+            if first < n:
+                self._raw[: n - first] = q[first:]
+            self._raw_total += n
+
+    def raw_latest(self, seconds: float) -> np.ndarray:
+        """Últimos quadros brutos alinhados (n × 8 int16), para a calibração."""
+        with self.lock:
+            n = min(int(seconds * FS), self.raw_cap, self._raw_total)
+            if n <= 0:
+                return np.zeros((0, WORDS_PER_FRAME), np.int16)
+            end = self._raw_total % self.raw_cap
+            idx = (np.arange(end - n, end)) % self.raw_cap
+            return self._raw[idx].copy()
 
     def _store(self, block: np.ndarray):
         n = block.shape[1]

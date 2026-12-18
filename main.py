@@ -21,6 +21,16 @@ def base_paths():
     return here, here / "assets"
 
 
+def cnf_path(base: Path) -> Path:
+    """SAPV4.CNF em uso. No executável instalado fica na pasta da instalação (a calibração vale para o
+    equipamento, não para o usuário); instalações antigas o tinham em Documentos\\SAQUES."""
+    if getattr(sys, "frozen", False) and not os.environ.get("SAQUES_DATA"):
+        instalado = Path(sys.executable).parent / "SAPV4.CNF"
+        antigo = base / "SAPV4.CNF"
+        return instalado if instalado.exists() or not antigo.exists() else antigo
+    return base / "SAPV4.CNF"
+
+
 def install_crash_log(data: Path):
     """pythonw não tem console: erros não tratados vão para saques_erro.log e para uma caixa de aviso."""
     log = data / "saques_erro.log"
@@ -104,12 +114,13 @@ def autoteste(argv: list[str]) -> int:
         from saques.analysis import transfer_histograms, window_stats, beads
         from saques.files import read_aqi, read_aqm
         linhas.append(f"SAQUES {__version__} | PortAudio {sounddevice.get_portaudio_version()[1]}")
-        app = QtWidgets.QApplication(sys.argv[:1])
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
         base, assets = base_paths()
         from saques.ui.main_window import MainWindow
-        w = MainWindow(base, assets)
+        cnf = cnf_path(base)
+        w = MainWindow(base, assets, cnf)
         checar("janela principal", w.windowTitle().startswith("SAQUES"))
-        cal = Calibration.load(base / "SAPV4.CNF") if (base / "SAPV4.CNF").exists() else Calibration()
+        cal = Calibration.load(cnf) if cnf.exists() else Calibration()
         n = 10 * FS  # ciclos de 10 ms: 8 ms de arco (22 V) e 2 ms de curto (3 V)
         fase = np.arange(n) % 50
         sig = {c: np.zeros(n) for c in CHANNELS}
@@ -149,7 +160,7 @@ def main():
     from saques.ui.main_window import MainWindow
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("SAQUES")
-    w = MainWindow(base, assets)
+    w = MainWindow(base, assets, cnf_path(base))
     w.show()
     if len(sys.argv) > 1 and sys.argv[1].lower().endswith(".aqi"):
         from saques.files import read_aqi

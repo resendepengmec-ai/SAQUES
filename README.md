@@ -47,7 +47,24 @@ Localmente, no Windows: `pyinstaller packaging/saques.spec --noconfirm` e
 - `saques/files.py`: `.aqi`, `.aqm`, bloco "Informações", exportação TXT/CSV
 - `saques/analysis.py`: médias/eficazes, cordões, histogramas
 - `saques/transferencia.py`: caracterização automática do modo de transferência
-- `saques/ui/main_window.py`: interface; `saques/ui/aba_transferencia.py`: aba Transferência
+- `saques/calibrar.py`: calibração dos sensores pelo bruto (ajustes CC e CA, gravação do SAPV4.CNF)
+- `saques/ui/main_window.py`: interface; `saques/ui/aba_transferencia.py`: aba Transferência;
+  `saques/ui/aba_calibracao.py`: aba Calibração
+
+## Calibração dos sensores
+Aba **Calibração** (e página `calibracao.html` na versão web, mesmo cálculo em `js/calibrar.js`).
+Com a aquisição ligada, o usuário escolhe grandeza e entrada, aplica um valor conhecido, digita a
+referência e clica em **Confirmar ponto**; cada ponto usa os últimos 2 s do bruto. Com 3 pontos ou mais:
+- tensão (fonte CC), vazão e velocidade do arame: reta referência × média do bruto;
+- corrente (CA 60 Hz, alicate true RMS): RMS² do bruto = a·I² + b, Angular = ±1/√a com a polaridade do
+  CNF atual (opção de inverter), Linear = −Angular × média do bruto.
+
+**Onde fica o SAPV4.CNF.** No executável instalado, na pasta da instalação (`%LOCALAPPDATA%\Programs\SAQUES`
+na instalação padrão, só para o usuário). O instalador nunca sobrescreve nem remove esse arquivo; ao atualizar
+uma versão antiga, leva o `Documentos\SAQUES\SAPV4.CNF` para lá. Se o programa foi instalado para todos os
+usuários (Arquivos de Programas), a gravação pede outro local. Na versão portátil, o arquivo fica em
+`dados\`. Cada gravação deixa `SAPV4.CNF.bak-<data>` ao lado e um registro `calibracao_<canal>_<data>.csv`
+na pasta de dados.
 
 ## Caracterização automática da transferência metálica
 Aba **Transferência**. Classificador determinístico e explicável (sem aprendizado de máquina), por janela

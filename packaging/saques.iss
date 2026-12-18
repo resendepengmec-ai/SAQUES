@@ -25,9 +25,11 @@ PrivilegesRequired=lowest
 [Languages]
 Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 [Files]
-Source: "..\dist\SAQUES\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-; calibração do equipamento: copiada do CD/pasta antiga se o usuário indicar, senão mantém a existente
-Source: "..\tests\SAPV4.CNF"; DestDir: "{userdocs}\SAQUES"; Flags: onlyifdoesntexist skipifsourcedoesntexist
+Source: "..\dist\SAQUES\*"; DestDir: "{app}"; Excludes: "SAPV4.CNF*"; Flags: recursesubdirs ignoreversion
+; calibração do equipamento: fica na pasta da instalação (a aba Calibração grava nela) e nunca é sobrescrita
+; nem removida. Atualização de versão antiga: leva o SAPV4.CNF de Documentos\SAQUES; senão instala o padrão.
+Source: "{userdocs}\SAQUES\SAPV4.CNF"; DestDir: "{app}"; Flags: external skipifsourcedoesntexist onlyifdoesntexist uninsneveruninstall
+Source: "..\tests\SAPV4.CNF"; DestDir: "{app}"; Flags: onlyifdoesntexist skipifsourcedoesntexist uninsneveruninstall
 ; ensaios de exemplo (mesmos do módulo web do LabForce)
 Source: "..\exemplos\*"; DestDir: "{userdocs}\SAQUES\exemplos"; Flags: onlyifdoesntexist skipifsourcedoesntexist
 [Dirs]
